@@ -5,10 +5,10 @@
 
 :root {
   color-scheme: dark;
-  --chao: #0c1524; --folha: #121e32; --lote: #1a2942; --linha: #22334f; --borda: #56709a;
-  --tinta: #e9f0fa; --tinta-2: #9db0cb;
-  --cpu: #1e90ff; --sobre-cpu: #04101f; --cpu-texto: #56acff; --selecao: #17355c; --selecao-texto: #a9d3ff;
-  --dma: #5fe0b0; --sobre-dma: #04101f;
+  --chao: #0d1320; --folha: #151d2d; --lote: #1f2a3e; --linha: #29364d; --borda: #62779a;
+  --tinta: #edf2fa; --tinta-2: #a6b5cc;
+  --cpu: #3b9dff; --sobre-cpu: #04101f; --cpu-texto: #5cb3ff; --selecao: #1d3a5f; --selecao-texto: #b3d8ff;
+  --dma: #ff93c9; --sobre-dma: #04101f; --cache: #ad9dff; --ram: #56d6be; --barramento: #ffc857;
   --irq: #ff6f61; --irq-texto: #ff8a7e;
   --acerto: #e9f0fa; --falta: #ffc342; --suja: #ffc342;
   --texto: Archivo, system-ui, sans-serif;
@@ -21,7 +21,7 @@
   --chao: #e3eaf3; --folha: #f9fbfe; --lote: #e0e8f3; --linha: #ccd7e5; --borda: #74879f;
   --tinta: #101b2d; --tinta-2: #4a5b75;
   --cpu: #0a62c4; --sobre-cpu: #ffffff; --cpu-texto: #0a62c4; --selecao: #d6e6fa; --selecao-texto: #0a3f7d;
-  --dma: #14a077; --sobre-dma: #04101f;
+  --dma: #c93c86; --sobre-dma: #ffffff; --cache: #6048c8; --ram: #0c7c6c; --barramento: #966400;
   --irq: #c42b1c; --irq-texto: #b3261a;
   --acerto: #101b2d; --falta: #b87900; --suja: #f2b51d;
 }
@@ -30,7 +30,7 @@
   --chao: #e3eaf3; --folha: #f9fbfe; --lote: #e0e8f3; --linha: #ccd7e5; --borda: #74879f;
   --tinta: #101b2d; --tinta-2: #4a5b75;
   --cpu: #0a62c4; --sobre-cpu: #ffffff; --cpu-texto: #0a62c4; --selecao: #d6e6fa; --selecao-texto: #0a3f7d;
-  --dma: #14a077; --sobre-dma: #04101f;
+  --dma: #c93c86; --sobre-dma: #ffffff; --cache: #6048c8; --ram: #0c7c6c; --barramento: #966400;
   --irq: #c42b1c; --irq-texto: #b3261a;
   --acerto: #101b2d; --falta: #b87900; --suja: #f2b51d;
 } }
@@ -68,6 +68,9 @@ rv-root { display: block; min-height: 60rem; }
 .modelo dt { font-weight: 650; }
 .modelo dd { color: var(--tinta-2); }
 .rodape { padding-top: 1.25rem; padding-bottom: 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; border-top: 1px solid var(--linha); }
+/* A guia "Entenda a ideia" fica longe dos termos técnicos. */
+body:has(#conteudo-ideia) .modelo { display: none; }
+#conteudo-ideia { padding-bottom: 4rem; }
 @media (max-width: 60em) { .abre, .modelo { grid-template-columns: 1fr; } }
 @media (max-width: 40em) { .modelo dl { grid-template-columns: 1fr; } }
 

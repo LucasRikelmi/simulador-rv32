@@ -82,7 +82,7 @@ export class GradeCache {
       ctx.fillRect(x, y, g.celula, g.celula);
       if (!c.valid[i]) continue;
       ctx.globalAlpha = 0.3 + 0.7 * Math.exp(-(agora - c.touched[i]) / 150);
-      ctx.fillStyle = cor.cpu;
+      ctx.fillStyle = cor.cache;
       ctx.fillRect(x, y, g.celula, g.celula);
       ctx.globalAlpha = 1;
       if (c.dirty[i]) { ctx.fillStyle = cor.suja; const l = g.celula * 0.4; ctx.fillRect(x + g.celula - l, y, l, l); }

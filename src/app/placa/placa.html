@@ -21,26 +21,7 @@
 
     @if (viagem.trecho()) {
       <div class="linha">
-        <button type="button" class="botao quadrado" (click)="viagem.irPara(viagem.indice() - 1)" [disabled]="viagem.indice() === 0" aria-label="Passo anterior">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L9 12l10 7zM5 5h2.5v14H5z" /></svg>
-        </button>
-        @if (!semMovimento) {
-          <button type="button" class="botao quadrado" (click)="viagem.alternar()" [attr.aria-label]="viagem.tocando() ? 'Pausar animação' : viagem.acabou() ? 'Rever animação' : 'Continuar animação'">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="viagem.tocando() ? 'M7 4h4v16H7zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'" /></svg>
-          </button>
-        }
-        <button type="button" class="botao quadrado" (click)="viagem.irPara(viagem.indice() + 1)" [disabled]="viagem.indice() === viagem.passos().length - 1" aria-label="Próximo passo">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM16.5 5H19v14h-2.5z" /></svg>
-        </button>
-        <input type="range" min="0" [max]="viagem.total()" step="0.05" [value]="viagem.tempo()" (input)="viagem.arrastar(regua.valueAsNumber)" #regua
-               aria-label="Posição na animação" [attr.aria-valuetext]="'Passo ' + (viagem.indice() + 1) + ' de ' + viagem.passos().length">
-        @if (!semMovimento) {
-          <label><span class="so-leitor">Velocidade da animação</span>
-            <select (change)="viagem.ritmo.set(+ritmo.value)" #ritmo>
-              @for (r of ritmos; track r) { <option [value]="r" [selected]="r === viagem.ritmo()">{{ r === 0.5 ? "0,5" : r }}×</option> }
-            </select>
-          </label>
-        }
+        <rv-transporte [linha]="viagem.linha" />
         <button type="button" class="botao" (click)="viagem.fechar()">Ver a placa toda</button>
       </div>
     }

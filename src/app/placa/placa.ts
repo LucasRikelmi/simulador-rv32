@@ -6,12 +6,14 @@ import { Simulador } from "../simulador";
 import { camera, descricao, desenhar } from "./desenho";
 import { DEITADA, EM_PE } from "./planta";
 import { ciclos, custo, rotulo } from "./roteiro";
-import { FILTROS, RITMOS, Viagem } from "./viagem";
+import { Transporte } from "./transporte";
+import { FILTROS, Viagem } from "./viagem";
 import type { Filtro } from "./viagem";
 import { faixa, vista } from "./vista";
 
 @Component({
   selector: "rv-placa",
+  imports: [Transporte],
   templateUrl: "./placa.html",
   styleUrl: "./placa.css",
 })
@@ -19,8 +21,6 @@ export class Placa {
   private readonly sim = inject(Simulador);
   protected readonly viagem = inject(Viagem);
   protected readonly filtros = FILTROS;
-  protected readonly ritmos = RITMOS;
-  protected readonly semMovimento = this.viagem.semMovimento;
 
   private readonly tela = viewChild.required<ElementRef<HTMLCanvasElement>>("tela");
   private readonly largura = largura(this.tela);

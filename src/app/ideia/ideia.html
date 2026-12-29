@@ -1,0 +1,60 @@
+<section class="palco" #palco aria-labelledby="passeio-titulo">
+  <canvas #tela role="img" aria-label="Maquete de um computador, com processador, cache, RAM, DMA e tela ligados por um corredor. O texto de cada passo está abaixo."></canvas>
+  <div class="mesa">
+    <div class="fala">
+      <h2 id="passeio-titulo">{{ comecou() ? ato().titulo : "Siga um bloco pela memória" }}</h2>
+      <p>{{ comecou() ? ato().texto : "Um computador passa quase o tempo todo buscando coisas. Acompanhe o caminho de uma foto, da memória até a tela, e conheça cada peça no momento em que ela entra em cena." }}</p>
+    </div>
+    <div class="comandos">
+      @if (comecou()) {
+        <rv-transporte [linha]="linha" />
+        @if (linha.acabou() || linha.indice() === atos.length - 1) {
+          <button type="button" class="botao principal" (click)="abrirSimulador.emit()">Ver isso acontecendo no simulador</button>
+        }
+      } @else {
+        <button type="button" class="botao principal" (click)="comecar()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Começar o passeio
+        </button>
+        <span class="tempo">Pouco mais de um minuto</span>
+      }
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Quem é quem</h2>
+  <p class="abertura">Escolha uma peça para ver a parte do passeio em que ela aparece.</p>
+  <ul class="pecas">
+    @for (p of pecas; track p.peca) {
+      <li><button type="button" (click)="mostrar(p.peca)">
+        <strong [class]="p.peca">{{ p.nome }}</strong>
+        <span>{{ p.faz }}</span>
+        <em>{{ p.comoSe }}</em>
+      </button></li>
+    }
+  </ul>
+</section>
+
+<section class="porque">
+  <h2>O que isso explica no dia a dia</h2>
+  <div>
+    <h3>Por que abrir de novo é mais rápido</h3>
+    <p>Na segunda vez, muita coisa já está por perto. Neste computador, buscar um dado na cache leva {{ medidas.seguintes }} ciclo; na RAM, {{ medidas.primeira }}. Se um ciclo durasse um segundo, seria a diferença entre pegar uma caneta na mesa e gastar {{ medidas.primeira }} segundos indo até a estante. Nos computadores atuais, essa distância costuma ser bem maior.</p>
+
+    <h3>Por que dois programas iguais têm velocidades diferentes</h3>
+    <p>Aqui, o mesmo programa gravou 512 números e somou todos, duas vezes. Só mudou a ordem da leitura.</p>
+    <dl>
+      <div><dt>Um depois do outro</dt><dd aria-hidden="true" class="trilho"><i [style.width.%]="100 * somas.ordem.ciclos / somas.saltos.ciclos"></i></dd><dd>{{ inteiro(somas.ordem.ciclos) }} ciclos</dd></div>
+      <div><dt>Pulando de 16 em 16</dt><dd aria-hidden="true" class="trilho"><i style="width: 100%"></i></dd><dd>{{ inteiro(somas.saltos.ciclos) }} ciclos</dd></div>
+    </dl>
+    <p>Em ordem, a mesa já tem o próximo número. Aos saltos, quase toda leitura é uma ida à estante. O resultado da conta é o mesmo.</p>
+
+    <h3>Por que o computador trava com muita coisa aberta</h3>
+    <p>A estante também enche. Quando a RAM acaba, o sistema passa a guardar parte dela no disco, que é muito mais lento. Este simulador não tem disco, então essa parte fica só no texto.</p>
+  </div>
+</section>
+
+<section class="fecho">
+  <h2>Onde simplifiquei</h2>
+  <p>O passeio mostra um computador pequeno. Os de hoje têm vários processadores, três níveis de cache e fazem muitas coisas ao mesmo tempo. A ideia central é a mesma: guardar perto o que se usa mais. Os ciclos citados são reais neste modelo: a página roda o programa da foto e lê a contagem.</p>
+</section>

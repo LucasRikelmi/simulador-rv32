@@ -22,6 +22,12 @@ O botão "Seguir o próximo acesso" avança a máquina até a próxima leitura, 
 - `cinematica.ts` move os dados com aceleração nula nas pontas (mínimo jerk) e a câmera com o voo de Van Wijk e Nuij, que afasta, viaja e aproxima.
 - Tudo é função do tempo, por isso dá para pausar, voltar e arrastar. Quem pede menos movimento no sistema vê os passos parados.
 
+## A guia "Entenda a ideia"
+
+Explica o computador sem termos técnicos: um bloco leva uma foto da RAM até a tela, e cada peça se apresenta quando entra em cena. A história roda sobre um programa de verdade (`src/app/ideia/historia.ts`), e os ciclos citados no texto são lidos dessa execução. Se o modelo mudar, os números mudam junto.
+
+![O bloco leva a foto pelo barramento até a tela](docs/passeio.png)
+
 ## Limites do modelo
 
 É um modelo didático, sem pipeline. A cache guarda só as etiquetas: ela decide quanto custa cada acesso, e os dados ficam sempre na RAM.
@@ -33,6 +39,7 @@ O botão "Seguir o próximo acesso" avança a máquina até a próxima leitura, 
 | `src/core/` | O computador, em TypeScript puro. Não conhece Angular nem DOM e não tem dependências. |
 | `src/app/simulador.ts` | O serviço que avança a máquina e avisa a tela. |
 | `src/app/placa/` | A placa e a animação: planta, câmera, roteiro e desenho. |
+| `src/app/ideia/` | A guia "Entenda a ideia": história, cena isométrica e texto. |
 | `src/app/paineis/`, `src/app/painel-programa/` | Um componente Angular por parte da tela. |
 | `tests/` | Testes do núcleo, no Node, sem navegador. |
 

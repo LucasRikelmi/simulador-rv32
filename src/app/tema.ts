@@ -2,7 +2,7 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from "@angular/core";
 
 export type Escolha = "system" | "light" | "dark";
-const NOMES = ["chao", "lote", "linha", "cpu", "dma", "acerto", "falta", "suja"] as const;
+const NOMES = ["chao", "lote", "linha", "cpu", "dma", "acerto", "falta", "suja", "cache"] as const;
 export type Cores = Record<(typeof NOMES)[number], string>;
 
 const COOKIE = /(?:^|; )tema=(light|dark|system)/;

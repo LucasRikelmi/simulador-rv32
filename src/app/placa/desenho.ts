@@ -8,81 +8,16 @@ import { comprimento, fase, recorte, suave, voo } from "./cinematica";
 import type { Ponto, Quadro } from "./cinematica";
 import { JANELA, LADO_BLOCO, LARGURA_TAG, PERIFERICOS, TRILHAS, bloco, celulaConjunto, celulaVia, enquadrar, palavraNaRam, palavraNaVia, rota, trilha } from "./planta";
 import type { Peca, Planta, Ret } from "./planta";
+import { COR, Pincel } from "./pincel";
+import type { Tela } from "./pincel";
 import { custo, operandos, pecaCache } from "./roteiro";
 import type { Cena, Passo } from "./roteiro";
 import type { vista } from "./vista";
 
 type Vivo = ReturnType<typeof vista>;
 
-export const COR = {
-  fundo: "#070d18", chip: "#13213a", interno: "#213556", borda: "#3a5684", cobre: "#22375a",
-  texto: "#e9f0fa", texto2: "#9db0cb", apagado: "#4a6085",
-  cpu: "#56acff", dma: "#5fe0b0", parado: "#ffc342", erro: "#ff6f61", codigo: "#2c5f96", dados: "#3f5b8a",
-} as const;
-const TEXTO = "Archivo, system-ui, sans-serif", CODIGO = '"JetBrains Mono", ui-monospace, monospace';
-
-export interface Tela { ctx: CanvasRenderingContext2D; w: number; h: number }
 export interface Memorias { l1i: Cache; l1d: Cache; separada: boolean; agora: number; ram32(addr: number): number; uso: readonly string[] }
 export interface Viagem { trecho: Trecho; passos: readonly Passo[]; passo: number; p: number; ocupante: readonly number[] }
-
-/** Converte unidades da placa em pixels. Textos são desenhados já no tamanho final: ampliar uma fonte
-    minúscula com a transformação do canvas deforma o espaçamento. */
-class Pincel {
-  readonly escala: number;
-  private readonly ox: number;
-  private readonly oy: number;
-  readonly t: Tela;
-  constructor(t: Tela, q: Quadro) {
-    this.t = t;
-    this.escala = t.w / q.w;
-    this.ox = t.w / 2 - q.cx * this.escala;
-    this.oy = t.h / 2 - q.cy * this.escala;
-  }
-  x(v: number): number { return v * this.escala + this.ox; }
-  y(v: number): number { return v * this.escala + this.oy; }
-  visivel(r: Ret): boolean {
-    return this.x(r.x + r.w) > 0 && this.x(r.x) < this.t.w && this.y(r.y + r.h) > 0 && this.y(r.y) < this.t.h;
-  }
-  ret(r: Ret, cor: string | null, borda?: string, grossura = 1.5, raio = 0): void {
-    if (!this.visivel(r)) return;
-    const { ctx } = this.t, e = this.escala;
-    ctx.beginPath();
-    if (raio) ctx.roundRect(this.x(r.x), this.y(r.y), r.w * e, r.h * e, raio * e); else ctx.rect(this.x(r.x), this.y(r.y), r.w * e, r.h * e);
-    if (cor) { ctx.fillStyle = cor; ctx.fill(); }
-    if (borda) { ctx.strokeStyle = borda; ctx.lineWidth = grossura; ctx.stroke(); }
-  }
-  /** Some quando ficaria ilegível e também quando a câmera chega tão perto que o texto viraria um borrão gigante. */
-  texto(s: string, x: number, y: number, tam: number, cor: string, o: { cod?: boolean; peso?: number; fim?: boolean; meio?: boolean; max?: number } = {}): void {
-    const px = tam * this.escala;
-    if (px < 6.5 || px > 84) return;
-    const X = this.x(x), Y = this.y(y);
-    if (Y < -px || Y > this.t.h + px || X < -this.t.w || X > this.t.w * 2) return;
-    const { ctx } = this.t, antes = ctx.globalAlpha;
-    ctx.globalAlpha = antes * Math.min(1, (px - 5.5) / 2, (84 - px) / 26);
-    ctx.font = `${o.peso ?? (o.cod ? 500 : 400)} ${px}px ${o.cod ? CODIGO : TEXTO}`;
-    ctx.textAlign = o.fim ? "right" : o.meio ? "center" : "left";
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = cor;
-    ctx.fillText(s, X, Y, o.max ? o.max * this.escala : undefined);
-    ctx.globalAlpha = antes;
-  }
-  linha(pts: readonly Ponto[], cor: string, grossura: number): void {
-    if (pts.length < 2) return;
-    const { ctx } = this.t;
-    ctx.beginPath();
-    pts.forEach((pt, i) => { if (i) ctx.lineTo(this.x(pt.x), this.y(pt.y)); else ctx.moveTo(this.x(pt.x), this.y(pt.y)); });
-    ctx.strokeStyle = cor;
-    ctx.lineWidth = grossura;
-    ctx.stroke();
-  }
-  opaco<T>(alfa: number, f: () => T): T {
-    const { ctx } = this.t, antes = ctx.globalAlpha;
-    ctx.globalAlpha = antes * alfa;
-    const r = f();
-    ctx.globalAlpha = antes;
-    return r;
-  }
-}
 
 // ── Câmera ──
 const COLA = 130, VAO_PALAVRA = 170;
@@ -151,9 +86,9 @@ function pulso(b: Pincel, pts: readonly Ponto[], palavras: readonly number[], p:
 }
 
 // ── Peças ──
-function moldura(b: Pincel, r: Ret, nome: string, acesa: string | null, situacao = ""): void {
+function moldura(b: Pincel, r: Ret, nome: string, acesa: string | null, situacao = "", tom: string = COR.texto): void {
   b.ret(r, COR.chip, acesa ?? COR.borda, acesa ? 2.5 : 1.25, 14);
-  b.texto(nome, r.x + 16, r.y + 27, 21, COR.texto, { peso: 750 });
+  b.texto(nome, r.x + 16, r.y + 27, 21, tom, { peso: 750 });
   if (situacao) b.texto(situacao, r.x + r.w - 16, r.y + 27, 16, COR.texto2, { fim: true });
 }
 function campo(b: Pincel, r: Ret, i: number, rotulo: string, valor: string, cor: string = COR.texto): void {
@@ -177,7 +112,7 @@ function bits(b: Pincel, r: Ret, valor: number, c: Campos | null, abre: number):
   for (let bit = 31; bit >= 0; bit--) {
     const um = (valor >>> bit) & 1, cor = c && abre > 0.02 ? COR_CAMPO[campoDoBit(bit, c)] : COR.cpu;
     b.opaco(um ? 1 : 0.55, () => { b.ret({ x: x(bit), y, w: casa * 0.86, h: 22 }, um ? cor : COR.interno); });
-    b.texto(String(um), x(bit) + casa * 0.43, y + 15.5, 11, um ? "#04101f" : COR.texto2, { cod: true, meio: true });
+    b.texto(String(um), x(bit) + casa * 0.43, y + 15.5, 11, um ? COR.escuro : COR.texto2, { cod: true, meio: true });
   }
   if (!c || abre < 0.05) return;
   b.opaco(abre, () => {
@@ -199,7 +134,7 @@ function bits(b: Pincel, r: Ret, valor: number, c: Campos | null, abre: number):
 function cpuNaViagem(b: Pincel, r: Ret, v: Viagem, t: AcessoCpu, c: Campos): void {
   const cena = v.passos[v.passo].cena, fim = cena.tipo === "fim", noInicio = v.passo === 0;
   const surge = (n: number) => (noInicio ? suave(fase(v.p, 0.25 + n * 0.15, 0.4 + n * 0.15)) : 1);
-  moldura(b, r, "CPU", COR.cpu, fim ? "segue adiante" : v.passo > 1 ? "parada, esperando" : "");
+  moldura(b, r, "CPU", COR.cpu, fim ? "segue adiante" : v.passo > 1 ? "parada, esperando" : "", COR.cpu);
   if (t.tipo === "busca") {
     b.texto("buscar instrução", r.x + 16, r.y + 76, 24, COR.cpu, { peso: 600 });
     b.opaco(surge(0), () => { campo(b, r, 0, "PC", hex(t.pc)); });
@@ -221,7 +156,7 @@ function cpuNaViagem(b: Pincel, r: Ret, v: Viagem, t: AcessoCpu, c: Campos): voi
 const desmonta = (t: AcessoCpu) => disasm(t.tipo === "busca" ? t.valor : t.ir, t.pc);
 
 function cpuAoVivo(b: Pincel, r: Ret, e: Vivo): void {
-  moldura(b, r, "CPU", e.dono === "cpu" ? COR.cpu : null, e.cpu.estado);
+  moldura(b, r, "CPU", e.dono === "cpu" ? COR.cpu : null, e.cpu.estado, COR.cpu);
   b.texto(e.cpu.instrucao, r.x + 16, r.y + 76, 24, COR.cpu, { cod: true, max: r.w - 32 });
   campo(b, r, 0, "PC", e.cpu.pc);
   campo(b, r, 1, "IR", e.cpu.ir);
@@ -230,7 +165,7 @@ function cpuAoVivo(b: Pincel, r: Ret, e: Vivo): void {
 }
 
 function chipCache(b: Pincel, r: Ret, nome: string, c: Cache, mem: Memorias, v: Viagem | null, situacao: string, cor: string | null): void {
-  moldura(b, r, nome, cor, situacao);
+  moldura(b, r, nome, cor, situacao, COR.cache);
   if (!b.visivel(r)) return;
   const t = v && v.trecho.tipo !== "dma" && v.trecho.cache === c.name ? v.trecho : null;
   const conj = t ? t.conjunto : c.last ? c.last.set : 0;
@@ -246,7 +181,7 @@ function chipCache(b: Pincel, r: Ret, nome: string, c: Cache, mem: Memorias, v: 
       const i = s * c.assoc + w, via = celulaVia(cel, w, c.assoc);
       b.ret(via, COR.interno);
       if (!c.valid[i]) continue;
-      b.opaco(v ? 0.35 : 0.3 + 0.7 * Math.exp(-(mem.agora - c.touched[i]) / 150), () => { b.ret(via, c.dirty[i] ? COR.parado : COR.cpu); });
+      b.opaco(v ? 0.35 : 0.3 + 0.7 * Math.exp(-(mem.agora - c.touched[i]) / 150), () => { b.ret(via, c.dirty[i] ? COR.parado : COR.cache); });
     }
   }
   if (!v && c.last && mem.agora - c.last.now <= 3 && c.last.way >= 0) {
@@ -260,7 +195,7 @@ function conjuntoDaViagem(b: Pincel, cel: Ret, c: Cache, t: AcessoCpu, v: Viagem
   const iConsulta = indice("consulta"), iInstala = indice("instala");
   const progresso = (i: number) => (i < 0 || v.passo < i ? 0 : v.passo > i ? 1 : v.p);
   const consulta = progresso(iConsulta), instala = progresso(iInstala);
-  b.ret({ x: cel.x - 0.5, y: cel.y - 0.5, w: cel.w + 1, h: cel.h + 1 }, "#0c1524", consulta > 0 ? COR.cpu : COR.borda, 2);
+  b.ret({ x: cel.x - 0.5, y: cel.y - 0.5, w: cel.w + 1, h: cel.h + 1 }, COR.fundo, consulta > 0 ? COR.cpu : COR.borda, 2);
   b.texto(`conjunto ${t.conjunto}`, cel.x + 0.7, cel.y + 1.95, 1.5, COR.texto, { peso: 600 });
   if (consulta > 0) b.texto(`procura a tag ${hex(t.tag, 1)}`, cel.x + cel.w - 0.7, cel.y + 1.95, 1.4, COR.cpu, { fim: true, cod: true });
   const n = t.linha.length, qual = (t.addr % (n * 4)) / 4, deslocamento = c.offsetBits + c.indexBits;
@@ -270,7 +205,7 @@ function conjuntoDaViagem(b: Pincel, cel: Ret, c: Cache, t: AcessoCpu, v: Viagem
     const compara = fase(consulta, 0.45, 0.6), bateu = eEsta && t.acerto;
     const suja = trocou ? t.escrita && !v.passos.some((x) => x.cena.tipo === "ram" && x.cena.gravar) : antes.suja || (eEsta && t.escrita && instala > 0.4 && !v.passos.some((x) => x.cena.tipo === "ram" && x.cena.gravar));
     const borda = compara > 0 && v.passo === iConsulta ? (bateu ? COR.cpu : COR.apagado) : (trocou || (bateu && compara > 0)) ? COR.cpu : undefined;
-    b.ret(r, valida ? COR.interno : "#0f1a2d", borda, bateu || trocou ? 3 : 1.5);
+    b.ret(r, valida ? COR.interno : "#111a2a", borda, bateu || trocou ? 3 : 1.5);
     const f = Math.min(r.h * 0.3, 1.5), yTag = r.y + r.h / 2;
     b.texto(`via ${w}`, r.x + 0.5, yTag - f * 0.35, f, COR.texto2);
     b.texto(valida ? hex(tag, 1) : "vazia", r.x + 0.5, yTag + f * 0.85, f * 1.05, bateu || trocou ? COR.cpu : COR.texto, { cod: valida });
@@ -286,15 +221,15 @@ function conjuntoDaViagem(b: Pincel, cel: Ret, c: Cache, t: AcessoCpu, v: Viagem
       const c2 = palavraNaVia(r, i, n), alvoAqui = i === qual;
       const nova = t.escrita && alvoAqui ? instala > 0.75 || v.passo > iInstala : true;
       const destaque = alvoAqui && (t.escrita ? nova && instala > 0 : trocou ? instala > 0.85 : consulta > 0.7);
-      b.ret(c2, destaque ? (suja ? COR.parado : COR.cpu) : COR.borda);
-      b.texto(hex(t.escrita && alvoAqui && !nova ? t.antes : palavra).slice(2), c2.x + c2.w / 2, c2.y + c2.h / 2 + 0.45, Math.min(1.45, c2.h * 0.7), destaque ? "#04101f" : COR.texto, { cod: true, meio: true });
+      b.ret(c2, destaque ? (suja ? COR.parado : COR.cache) : COR.cacheFundo);
+      b.texto(hex(t.escrita && alvoAqui && !nova ? t.antes : palavra).slice(2), c2.x + c2.w / 2, c2.y + c2.h / 2 + 0.45, Math.min(1.45, c2.h * 0.7), destaque ? COR.escuro : COR.texto, { cod: true, meio: true });
     });
   });
 }
 
 function chipRam(b: Pincel, r: Ret, mem: Memorias, v: Viagem | null, tocadas: readonly number[], cor: string | null): void {
   const corViagem = v?.trecho.tipo === "dma" ? COR.dma : COR.cpu;
-  moldura(b, r, "RAM", cor, "64 KB");
+  moldura(b, r, "RAM", cor, "64 KB", COR.ram);
   if (!b.visivel(r)) return;
   const cena = v?.passos[v.passo].cena, foco = cena?.tipo === "ram" ? cena : null;
   const lado = (LADO_BLOCO - 3) / 16, px = lado * b.escala;
@@ -304,13 +239,13 @@ function chipRam(b: Pincel, r: Ret, mem: Memorias, v: Viagem | null, tocadas: re
     const doFoco = foco !== null && foco.addr >>> 10 === i, tocado = tocadas.includes(i);
     const uso = mem.uso[i] === "codigo" ? COR.codigo : mem.uso[i] === "dados" ? COR.dados : COR.interno;
     if (px < 3) { b.ret(q, tocado && cor ? cor : uso, doFoco ? corViagem : undefined, 2); continue; }
-    b.ret(q, "#0f1a2d", doFoco ? corViagem : COR.borda, doFoco ? 2 : 1);
+    b.ret(q, "#111a2a", doFoco ? corViagem : COR.borda, doFoco ? 2 : 1);
     b.texto(`bloco ${i}`, q.x + q.w / 2, q.y - 0.7, 2, COR.texto2, { meio: true });
     for (let k = 0; k < 256; k++) {
       const addr = i * 1024 + k * 4, c = palavraNaRam(r, addr);
       if (!b.visivel(c)) continue;
       const w = mem.ram32(addr);
-      if (w !== 0 || px > 24) b.ret(c, w === 0 ? "#16253f" : COR.dados);
+      if (w !== 0 || px > 24) b.ret(c, w === 0 ? "#1c2739" : COR.dados);
       if (px > 24) {
         b.texto(hex(w).slice(2), c.x + c.w / 2, c.y + c.h * 0.6, 0.36, w === 0 ? COR.apagado : COR.texto, { cod: true, meio: true });
         b.texto(hex(addr, 4), c.x + 0.08, c.y + 0.3, 0.16, COR.texto2, { cod: true });
@@ -325,14 +260,14 @@ function chipRam(b: Pincel, r: Ret, mem: Memorias, v: Viagem | null, tocadas: re
     const novo = !foco.gravar || chega > 0.5;
     b.ret(c, COR.dados, corViagem, 2);
     b.opaco(chega, () => { b.ret(c, corViagem); });
-    b.texto(novo ? hex(w).slice(2) : antes === null ? "········" : hex(antes).slice(2), c.x + c.w / 2, c.y + c.h * 0.6, 0.36, chega > 0.5 ? "#04101f" : COR.texto, { cod: true, meio: true });
-    b.texto(hex(addr, 4), c.x + 0.08, c.y + 0.3, 0.16, chega > 0.5 ? "#04101f" : COR.texto2, { cod: true });
+    b.texto(novo ? hex(w).slice(2) : antes === null ? "········" : hex(antes).slice(2), c.x + c.w / 2, c.y + c.h * 0.6, 0.36, chega > 0.5 ? COR.escuro : COR.texto, { cod: true, meio: true });
+    b.texto(hex(addr, 4), c.x + 0.08, c.y + 0.3, 0.16, chega > 0.5 ? COR.escuro : COR.texto2, { cod: true });
   });
 }
 
 function chipDma(b: Pincel, r: Ret, e: Vivo, v: Viagem | null, cor: string | null): void {
   const t = v?.trecho.tipo === "dma" ? v.trecho : null;
-  moldura(b, r, "DMA", t ? COR.dma : cor, t ? "copiando" : e.dma.estado);
+  moldura(b, r, "DMA", t ? COR.dma : cor, t ? "copiando" : e.dma.estado, COR.dma);
   if (t) {
     b.texto(`${t.palavras.length * 4} bytes por rajada`, r.x + 16, r.y + 76, 24, COR.dma, { peso: 600 });
     campo(b, r, 0, "origem", hex(t.origem, 4));
@@ -370,7 +305,7 @@ function perifericos(b: Pincel, planta: Planta, e: Vivo, acesa: Peca | null): vo
   e.pic.linhas.forEach((l, i) => {
     const px = pic.x + 16 + i * 108;
     b.ret({ x: px, y: pic.y + 52, w: 98, h: 28 }, l.pendente ? COR.erro : COR.interno, undefined, 0, 6);
-    b.texto(l.nome, px + 49, pic.y + 71, 15, l.pendente ? "#1d0805" : l.mascarada ? COR.apagado : COR.texto2, { meio: true });
+    b.texto(l.nome, px + 49, pic.y + 71, 15, l.pendente ? COR.escuro : l.mascarada ? COR.apagado : COR.texto2, { meio: true });
   });
   b.texto(e.pic.texto, pic.x + 16, pic.y + 116, 15, COR.texto2);
 }

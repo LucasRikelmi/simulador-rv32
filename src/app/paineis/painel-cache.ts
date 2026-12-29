@@ -19,8 +19,8 @@ import { GradeCache } from "./grade-cache";
     rv-grade-cache + rv-grade-cache { margin-top: 1.25rem; }
     ul { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; margin-top: 1rem; list-style: none; font-size: .9rem; color: var(--tinta-2); }
     i { display: inline-block; width: .85rem; height: .85rem; margin-right: .45rem; vertical-align: -.08rem; }
-    .uso { background: var(--cpu); } .acerto { border: 3px solid var(--acerto); } .falta { border: 3px solid var(--falta); }
-    .suja { background: linear-gradient(var(--suja), var(--suja)) top right / 45% 45% no-repeat, var(--cpu); }
+    .uso { background: var(--cache); } .acerto { border: 3px solid var(--acerto); } .falta { border: 3px solid var(--falta); }
+    .suja { background: linear-gradient(var(--suja), var(--suja)) top right / 45% 45% no-repeat, var(--cache); }
   `,
 })
 export class PainelCache {

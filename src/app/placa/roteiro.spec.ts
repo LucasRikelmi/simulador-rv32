@@ -7,7 +7,8 @@ import { DEITADA, EM_PE, bloco, celulaConjunto, celulaVia, palavraNaRam, palavra
 import type { Peca, Ret } from "./planta";
 import { comprimento, recorte, suave, voo } from "./cinematica";
 import { campoDoBit } from "./desenho";
-import { cicloEm, duracao, instante, roteiro } from "./roteiro";
+import { instante, soma } from "./linha-do-tempo";
+import { cicloEm, roteiro } from "./roteiro";
 
 function rodar(fonte: string, cfg: Partial<MachineConfig> = {}): { m: Machine; trechos: Trecho[] } {
   const m = new Machine(cfg), trechos: Trecho[] = [];
@@ -58,9 +59,9 @@ describe("roteiro", () => {
 
   it("a linha do tempo começa no primeiro passo e termina no último ciclo", () => {
     const { m, trechos } = rodar(PROGRAMS.cpucopy.source(64));
-    const t = trechos.find((x) => x.tipo === "dado")!, passos = roteiro(t, m.cfg);
-    expect(instante(passos, 0)).toEqual({ passo: 0, p: 0 });
-    const fim = instante(passos, duracao(passos) + 5);
+    const t = trechos.find((x) => x.tipo === "dado")!, passos = roteiro(t, m.cfg), duracoes = passos.map((p) => p.segundos);
+    expect(instante(duracoes, 0)).toEqual({ passo: 0, p: 0 });
+    const fim = instante(duracoes, soma(duracoes) + 5);
     expect(fim).toEqual({ passo: passos.length - 1, p: 1 });
     expect(cicloEm(passos[fim.passo], fim.p)).toBe(t.fim);
   });

@@ -172,17 +172,6 @@ function daRajada(t: RajadaDma, cfg: MachineConfig): Passo[] {
 
 const maiuscula = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export interface Instante { passo: number; p: number }
-export const duracao = (passos: readonly Passo[]): number => passos.reduce((s, x) => s + x.segundos, 0);
-/** Passo e progresso (0 a 1) num instante da linha do tempo. */
-export function instante(passos: readonly Passo[], tempo: number): Instante {
-  let t = Math.max(0, tempo);
-  for (let i = 0; i < passos.length; i++) {
-    if (t < passos[i].segundos || i === passos.length - 1) return { passo: i, p: Math.min(1, t / passos[i].segundos) };
-    t -= passos[i].segundos;
-  }
-  return { passo: 0, p: 0 };
-}
 /** Ciclo da máquina mostrado naquele instante. */
 export function cicloEm(passo: Passo, p: number): number {
   const [de, ate] = passo.ciclos;

@@ -21,18 +21,18 @@ describe("Viagem", () => {
     viagem.proximo();
     expect(viagem.trecho()).toMatchObject({ tipo: "dado", addr: 0x300, acerto: false });
     for (let ms = 100; quadros.length; ms += 100) quadros.shift()!(ms);
-    expect(viagem.acabou()).toBe(true);
-    expect(viagem.tocando()).toBe(false);
+    expect(viagem.linha.acabou()).toBe(true);
+    expect(viagem.linha.tocando()).toBe(false);
     expect(viagem.ciclo()).toBe(viagem.trecho()!.fim);
   });
 
   it("com menos movimento, não toca: cada passo aparece concluído", () => {
     preparar(true);
     viagem.proximo();
-    expect(viagem.tocando()).toBe(false);
-    expect(viagem.instante().p).toBeGreaterThan(0.99);
-    viagem.irPara(3);
-    expect(viagem.indice()).toBe(3);
+    expect(viagem.linha.tocando()).toBe(false);
+    expect(viagem.linha.instante().p).toBeGreaterThan(0.99);
+    viagem.linha.irPara(3);
+    expect(viagem.linha.indice()).toBe(3);
   });
 
   it("reiniciar ou executar a máquina encerra a viagem", () => {
