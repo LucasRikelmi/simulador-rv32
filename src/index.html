@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<base href="./">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador RV32 | Lucas Rikelmi</title>
+<meta name="description" content="Simulador ciclo a ciclo de um sistema RV32I no navegador: CPU, cache L1, barramento arbitrado, DMA em rajada, controlador de interrupções e dispositivos mapeados em memória.">
+<link rel="canonical" href="https://simulador.lucasrikelmi.dev/">
+<meta name="author" content="Lucas Rikelmi">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lucas Rikelmi">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://simulador.lucasrikelmi.dev/">
+<meta property="og:title" content="Simulador RV32 | Lucas Rikelmi">
+<meta property="og:description" content="CPU, cache, barramento, DMA e interrupções simulados ciclo a ciclo no navegador, com visualização ao vivo.">
+<meta property="og:image" content="https://simulador.lucasrikelmi.dev/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Planta de um computador em que o barramento é uma avenida entre CPU, cache, RAM e DMA.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" data-padrao="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1f1c" data-padrao="#0e1f1c">
+<script>
+  // Aplica o tema salvo antes da primeira pintura (sem "flash" do tema errado).
+  (function () {
+    var r = document.documentElement; try { var c = document.cookie.match(/(?:^|; )tema=(light|dark|system)/), t = c && c[1]; if (t === "light" || t === "dark") r.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="pula" href="#sim">Pular para o simulador</a>
+
+<header class="barra miolo">
+  <a class="marca" href="https://lucasrikelmi.dev/">Lucas Rikelmi</a>
+  <rv-tema></rv-tema>
+</header>
+
+<section class="abre miolo">
+  <h1>Simulador RV32</h1>
+  <p>Um computador RISC-V inteiro rodando no navegador, um ciclo por vez. Escolha um programa, execute e veja quem ocupa o barramento, quando a cache acerta e quanto custa cada interrupção.</p>
+</section>
+
+<main id="sim" class="miolo" aria-label="Simulador">
+  <rv-root></rv-root>
+  <noscript>O simulador precisa de JavaScript para funcionar.</noscript>
+</main>
+
+<section class="modelo miolo" id="sobre">
+  <h2>O que o modelo simula</h2>
+  <div>
+    <p>O simulador nasceu em Excel e VBA, para um seminário de Arquitetura de Computadores. Nesta versão, o núcleo é TypeScript sem nenhuma dependência, testado fora do navegador. A tela é Angular e só observa a máquina.</p>
+    <dl>
+      <div><dt>Memória com custo real</dt><dd>Leituras e escritas param a CPU até a transação terminar. O ganho do DMA aparece medido em ciclos.</dd></div>
+      <div><dt>Um barramento, dois mestres</dt><dd>CPU e DMA disputam o mesmo árbitro, com prioridade fixa ou round-robin.</dd></div>
+      <div><dt>Periféricos em memória</dt><dd>Timer, console, LED, DMA e controlador de interrupções respondem a endereços.</dd></div>
+      <div><dt>Interrupções</dt><dd><code>mepc</code>, <code>MRET</code>, <code>WFI</code>, habilitação global e vetor configurável, como no RISC-V.</dd></div>
+      <div><dt>Cache coerente com o DMA</dt><dd>Ao iniciar uma cópia, só as linhas que cobrem o destino são invalidadas.</dd></div>
+      <div><dt>Latência medida na origem</dt><dd>O próprio controlador conta os ciclos do pedido até a entrada na rotina.</dd></div>
+    </dl>
+    <p>São 34 instruções do RV32I e 8 pseudoinstruções. A cache guarda só as etiquetas, porque os dados ficam sempre na RAM. Cada transação de memória custa a penalidade de falta, o DMA move uma palavra por ciclo depois da espera de cada rajada, e entrar numa interrupção custa 5 ciclos. É um modelo didático, sem pipeline.</p>
+  </div>
+</section>
+
+<footer class="rodape miolo">
+  <a href="https://lucasrikelmi.dev/">Voltar ao portfólio</a>
+  <a href="https://github.com/LucasRikelmi/simulador-rv32" rel="noopener">Código no GitHub</a>
+</footer>
+
+</body>
+</html>

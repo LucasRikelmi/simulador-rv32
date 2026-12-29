@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assemble, disasm, AsmError } from "../src/assembler.ts";
-import { Machine, ORIGINAL_CONFIG } from "../src/machine.ts";
-import type { MachineConfig } from "../src/machine.ts";
-import { PROGRAMS } from "../src/programs.ts";
+import { assemble, disasm, AsmError } from "../src/core/assembler.ts";
+import { Machine, ORIGINAL_CONFIG } from "../src/core/machine.ts";
+import type { MachineConfig } from "../src/core/machine.ts";
+import { PROGRAMS } from "../src/core/programs.ts";
 
 const run = (src: string, cfg: Partial<MachineConfig> = {}, max = 500000): Machine => {
   const m = new Machine(cfg);
@@ -124,4 +124,12 @@ test("round-robin não deixa o DMA passar fome", () => {
   assert.equal(fixed.cpu.haltReason, "ECALL");
   assert.equal(rr.cpu.haltReason, "ECALL");
   assert.ok(rr.dma.stalls <= fixed.dma.stalls);
+});
+
+test("tecla digitada antes de o programa habilitar a IRQ não trava o console", () => {
+  const m = new Machine();
+  m.load(assemble(PROGRAMS.console.source()));
+  m.console.type("ola");
+  m.run(4000);
+  assert.equal(m.console.output, "OLA");
 });

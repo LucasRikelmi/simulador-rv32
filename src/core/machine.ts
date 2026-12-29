@@ -204,7 +204,12 @@ class Console implements Device {
     if (off === 0) {
       this.output += String.fromCharCode(v & 0xff); this.txBusy = this.m.cfg.consoleTxCycles;
       this.m.log("console", `saída '${String.fromCharCode(v & 0xff)}'`);
-    } else if (off === 8) this.ctrl = v & 1;
+    } else if (off === 8) {
+      const ligou = !(this.ctrl & 1) && (v & 1);
+      this.ctrl = v & 1;
+      // Como numa UART real: tecla que chegou antes da habilitação também pede interrupção.
+      if (ligou && this.rxReady) this.m.pic.raise(IRQ.CONSOLE);
+    }
   }
 }
 

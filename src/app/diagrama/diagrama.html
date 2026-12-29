@@ -1,0 +1,116 @@
+@let e = v();
+<div class="rolagem" tabindex="0" role="group" aria-label="Diagrama do sistema">
+  <svg viewBox="0 0 1000 384" role="img" aria-labelledby="diagrama-titulo">
+    <title id="diagrama-titulo">Planta do computador: CPU, caches, RAM e DMA acima da avenida do barramento; timer, console, LED e controlador de interrupções abaixo.</title>
+    <rect class="terreno" width="1000" height="384" />
+
+    <g class="ruas">
+      <path d="M0 254H1000" class="avenida" />
+      <path d="M230 66H278 M230 164H278" />
+      <path d="M430 66H454V254 M354 204V254 M125 204V254 M573 204V254 M816 204V254" />
+      <path d="M125 254V300 M354 254V300 M573 254V300 M816 254V300" />
+      <path d="M930 327H982V10H125V24" />
+    </g>
+
+    <g class="trafego">
+      <path d="M230 66H278" [class]="e.ruas.cpuI" />
+      <path d="M230 164H278" [class]="e.ruas.cpuD" />
+      <path d="M430 66H454V254" [class]="e.ruas.i" />
+      <path d="M354 204V254" [class]="e.ruas.d" />
+      <path d="M125 204V254" [class]="e.ruas.mmio" />
+      <path d="M573 204V254" [class]="e.ruas.ram" />
+      <path d="M816 204V254" [class]="e.ruas.dma" />
+      <path d="M125 254V300" [class]="e.ruas.timer" />
+      <path d="M354 254V300" [class]="e.ruas.console" />
+      <path d="M573 254V300" [class]="e.ruas.led" />
+      <path d="M816 254V300" [class]="e.ruas.pic" />
+      <path d="M930 327H982V10H125V24" [class.irq]="e.pic.sinal" />
+    </g>
+
+    <text class="placa" x="24" y="259">Avenida do Barramento</text>
+    <text class="placa" x="976" y="259" text-anchor="end">{{ e.dono === "cpu" ? "ocupada pela CPU" : e.dono === "dma" ? "ocupada pelo DMA" : "livre" }}</text>
+    <text class="placa miuda" transform="translate(986 226) rotate(-90)">Rua da Interrupção</text>
+    @if (e.carro; as c) {
+      <rect class="carro" [class]="c.mestre" [attr.x]="c.x - 13" y="246" width="26" height="16" rx="4" />
+    }
+
+    <g class="quadra" [class.ativa]="e.cpu.ativa" [class.cpu]="e.dono === 'cpu'">
+      <rect x="20" y="24" width="210" height="180" />
+      <text class="nome" x="36" y="50">CPU</text><text class="valor" x="214" y="50" text-anchor="end">{{ e.cpu.estado }}</text>
+      <text class="instrucao" x="36" y="84">{{ e.cpu.instrucao }}</text>
+      <text x="36" y="112">PC</text><text class="valor num" x="214" y="112" text-anchor="end">{{ e.cpu.pc }}</text>
+      <text x="36" y="134">IR</text><text class="valor num" x="214" y="134" text-anchor="end">{{ e.cpu.ir }}</text>
+      <text x="36" y="164">interrupção</text><text class="valor" x="214" y="164" text-anchor="end">{{ e.cpu.interrupcao }}</text>
+      <text x="36" y="186">instruções</text><text class="valor" x="214" y="186" text-anchor="end">{{ e.cpu.instrucoes }}</text>
+    </g>
+
+    <g class="quadra" [class.apagada]="!e.separada" [class.cpu]="e.ruas.i">
+      <rect x="278" y="24" width="152" height="82" />
+      <text class="nome" x="292" y="48">L1I</text>
+      @if (e.separada) {
+        <text class="marca" [class]="e.i.ultimo" x="416" y="48" text-anchor="end">{{ e.i.ultimo }}</text>
+        <text x="292" y="72">acertos</text><text class="valor" x="416" y="72" text-anchor="end">{{ e.i.acertos }}</text>
+        <text x="292" y="92">faltas</text><text class="valor" x="416" y="92" text-anchor="end">{{ e.i.faltas }}</text>
+      } @else { <text x="292" y="80">junto com a L1D</text> }
+    </g>
+    <g class="quadra" [class.cpu]="e.ruas.d">
+      <rect x="278" y="122" width="152" height="82" />
+      <text class="nome" x="292" y="146">{{ e.separada ? "L1D" : "L1" }}</text>
+      <text class="marca" [class]="e.d.ultimo" x="416" y="146" text-anchor="end">{{ e.d.ultimo }}</text>
+      <text x="292" y="170">acertos</text><text class="valor" x="416" y="170" text-anchor="end">{{ e.d.acertos }}</text>
+      <text x="292" y="190">faltas</text><text class="valor" x="416" y="190" text-anchor="end">{{ e.d.faltas }}</text>
+    </g>
+
+    <g class="quadra" [class.cpu]="e.ruas.ram === 'cpu'" [class.dma]="e.ruas.ram === 'dma'">
+      <rect x="476" y="24" width="194" height="180" />
+      <text class="nome" x="490" y="50">RAM</text><text x="656" y="50" text-anchor="end">64 KB</text>
+      @for (l of lotes(); track l.i) {
+        <rect class="lote" [class]="l.uso" [class.tocado]="e.ram.tocadas.includes(l.i)" [attr.x]="l.x" [attr.y]="l.y" width="19.25" height="11"><title>{{ l.titulo }}</title></rect>
+      }
+      <text x="490" y="190">transações</text><text class="valor" x="656" y="190" text-anchor="end">{{ e.ram.transacoes }}</text>
+    </g>
+
+    <g class="quadra" [class.dma]="e.dma.ativo">
+      <rect x="702" y="24" width="228" height="180" />
+      <text class="nome" x="718" y="50">DMA</text><text class="valor" x="914" y="50" text-anchor="end">{{ e.dma.estado }}</text>
+      <text x="718" y="80">origem</text><text class="valor num" x="914" y="80" text-anchor="end">{{ e.dma.origem }}</text>
+      <text x="718" y="102">destino</text><text class="valor num" x="914" y="102" text-anchor="end">{{ e.dma.destino }}</text>
+      <text x="718" y="124">restam</text><text class="valor" x="914" y="124" text-anchor="end">{{ e.dma.restam }}</text>
+      <rect class="trilho" x="718" y="142" width="196" height="10" /><rect class="cheio" x="718" y="142" [attr.width]="196 * e.dma.progresso" height="10" />
+      <text x="718" y="186">ciclos de espera</text><text class="valor" x="914" y="186" text-anchor="end">{{ e.dma.espera }}</text>
+    </g>
+
+    <g class="quadra" [class.cpu]="e.ruas.timer">
+      <rect x="20" y="300" width="210" height="60" />
+      <text class="nome menor" x="36" y="324">Timer</text><text class="valor" x="214" y="324" text-anchor="end">{{ e.timer.texto }}</text>
+      <rect class="trilho" x="36" y="338" width="178" height="8" /><rect class="cheio" x="36" y="338" [attr.width]="178 * e.timer.progresso" height="8" />
+    </g>
+    <g class="quadra" [class.cpu]="e.ruas.console">
+      <rect x="278" y="300" width="152" height="60" />
+      <text class="nome menor" x="292" y="324">Console</text><text x="416" y="324" text-anchor="end">{{ e.console.estado }}</text>
+      <text class="valor" x="292" y="346">{{ e.console.saida }}</text>
+    </g>
+    <g class="quadra" [class.cpu]="e.ruas.led">
+      <rect x="476" y="300" width="194" height="60" />
+      <text class="nome menor" x="490" y="324">LED</text><text x="490" y="346">{{ e.led.texto }}</text>
+      <circle class="led" [class.aceso]="e.led.aceso" cx="642" cy="330" r="12" />
+    </g>
+    <g class="quadra" [class.cpu]="e.ruas.pic">
+      <rect x="702" y="300" width="228" height="60" />
+      <text class="nome menor" x="718" y="324">PIC</text>
+      @for (l of e.pic.linhas; track l.nome) {
+        <circle class="pedido" [class.pendente]="l.pendente" [class.mascarada]="l.mascarada" [attr.cx]="764 + $index * 56" cy="319" r="5" />
+        <text class="pequeno" [attr.x]="772 + $index * 56" y="324">{{ l.nome === "console" ? "cons." : l.nome }}</text>
+      }
+      <text x="718" y="346">{{ e.pic.texto }}</text>
+    </g>
+  </svg>
+</div>
+
+<ul>
+  <li><i class="cpu"></i>CPU no barramento</li>
+  <li><i class="dma"></i>DMA no barramento</li>
+  <li><i class="irq"></i>pedido de interrupção</li>
+  <li><i class="codigo"></i>código na RAM</li>
+  <li><i class="dados"></i>dados na RAM</li>
+</ul>

@@ -1,0 +1,45 @@
+<header class="cabeca">
+  <h2>Programa</h2>
+  <div class="abas" role="tablist" aria-label="Programa" (keydown)="trocarAba($event)">
+    <button type="button" role="tab" id="aba-listagem" aria-controls="painel-listagem" [attr.aria-selected]="aba() === 'listagem'"
+            [tabindex]="aba() === 'listagem' ? 0 : -1" (click)="aba.set('listagem')">Listagem</button>
+    <button type="button" role="tab" id="aba-editor" aria-controls="painel-editor" [attr.aria-selected]="aba() === 'editor'"
+            [tabindex]="aba() === 'editor' ? 0 : -1" (click)="aba.set('editor')">Editor</button>
+  </div>
+</header>
+
+@if (aba() === "listagem") {
+  <div role="tabpanel" id="painel-listagem" aria-labelledby="aba-listagem">
+    <div class="rolagem" #rolagem>
+      <table>
+        <thead>
+          <tr><th scope="col"><span class="so-leitor">Ponto de parada</span></th><th scope="col">Endereço</th><th scope="col">Código</th><th scope="col">Fonte</th></tr>
+        </thead>
+        <tbody>
+          @for (l of sim.programa().listing; track l.addr) {
+            <tr [attr.data-addr]="l.addr" [class.atual]="l.addr === atual()" (click)="sim.alternarPonto(l.addr)">
+              <td>
+                <button type="button" class="ponto" [attr.aria-pressed]="sim.pontosDeParada().has(l.addr)"
+                        [attr.aria-label]="'Ponto de parada em ' + hex(l.addr, 4)"
+                        (click)="sim.alternarPonto(l.addr); $event.stopPropagation()"></button>
+              </td>
+              <td>{{ hex(l.addr, 4) }}</td>
+              <td>{{ hex(l.word) }}</td>
+              <td class="fonte">@if (l.labels.length) {<span class="rotulo">{{ l.labels.join(", ") }}:</span>}{{ l.text }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="dica">Clique numa linha para parar a execução nela.</p>
+  </div>
+} @else {
+  <div role="tabpanel" id="painel-editor" aria-labelledby="aba-editor">
+    <textarea #editor spellcheck="false" autocapitalize="off" aria-label="Código assembly" aria-describedby="montagem"
+              [value]="sim.fonte()" (input)="sim.fonte.set(editor.value)" (keydown)="tecla($event)"></textarea>
+    <div class="barra">
+      <button type="button" class="botao principal" (click)="montar()" title="Ctrl + Enter">Montar e carregar</button>
+      <span id="montagem" role="status" [class.erro]="!sim.montagem().ok">{{ sim.montagem().texto }}</span>
+    </div>
+  </div>
+}
