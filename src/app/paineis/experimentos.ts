@@ -69,7 +69,7 @@ export function compararPasso(cfg: MachineConfig) {
     dl { display: grid; gap: .5rem; margin-bottom: .75rem; }
     dl div { display: grid; grid-template-columns: 8rem 1fr 7.5rem; align-items: center; gap: .75rem; }
     dd:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .trilho { height: 1.35rem; background: var(--lote); } i { display: block; height: 100%; transition: width .4s; }
+    .trilho { height: 1.35rem; overflow: hidden; border-radius: 6px; background: var(--lote); } i { display: block; height: 100%; transition: width .4s; }
     .cpu { background: var(--cpu); } .dma { background: var(--dma); }
     strong { color: var(--tinta); font-size: 1.5rem; font-weight: 750; font-stretch: 84%; }
   `,

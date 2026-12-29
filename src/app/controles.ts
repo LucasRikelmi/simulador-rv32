@@ -17,7 +17,7 @@ import { Simulador } from "./simulador";
     </label>
 
     <div class="botoes">
-      <button type="button" class="botao principal" (click)="sim.alternar()" [disabled]="terminou()" title="Executar ou pausar (Espaço)">
+      <button type="button" class="botao executar" (click)="sim.alternar()" [disabled]="terminou()" title="Executar ou pausar (Espaço)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="sim.executando() ? 'M7 4h4v16H7zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'" /></svg>
         {{ sim.executando() ? "Pausar" : "Executar" }}
       </button>
@@ -41,11 +41,11 @@ import { Simulador } from "./simulador";
   `,
   styles: `
     :host { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem;
-      padding: .75rem 0; background: var(--chao); border-bottom: 2px solid var(--tinta); }
+      padding: .75rem 0; background: var(--chao); border-bottom: 1px solid var(--linha); }
     select { min-width: 14rem; max-width: 100%; }
     .botoes { display: flex; flex-wrap: wrap; gap: .35rem; }
-    .principal { min-width: 7.25rem; }
-    .principal svg { width: .9rem; height: .9rem; fill: currentColor; }
+    .executar { min-width: 7.25rem; }
+    .executar svg { width: .9rem; height: .9rem; fill: currentColor; }
     .velocidade { display: inline-flex; align-items: center; gap: .5rem; font-size: .9rem; color: var(--tinta-2); }
     .velocidade input { width: 7rem; accent-color: var(--cpu); }
     output { min-width: 6.5rem; color: var(--tinta); font-variant-numeric: tabular-nums; }

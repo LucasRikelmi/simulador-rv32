@@ -133,3 +133,39 @@ test("tecla digitada antes de o programa habilitar a IRQ não trava o console", 
   m.run(4000);
   assert.equal(m.console.output, "OLA");
 });
+
+test("o rastro conta o custo de cada acesso e não muda a execução", () => {
+  const cfgs: Partial<MachineConfig>[] = [{}, { writePolicy: "WB" }, { writeAlloc: false }, { cacheHitCycles: 3 }, { cacheType: "unified" }, { arbitration: "round_robin" }];
+  for (const cfg of cfgs) for (const p of [PROGRAMS.disputa, PROGRAMS.cpucopy, PROGRAMS.stride]) {
+    const semRastro = new Machine(cfg), m = new Machine(cfg);
+    m.rastro.ligado = true;
+    for (const x of [semRastro, m]) x.load(assemble(p.source()));
+    let ultimo = 0, espera = 0, bytesDma = 0;
+    while (m.tick()) {
+      for (const t of m.rastro.trechos) {
+        if (t.seq <= ultimo) continue;
+        ultimo = t.seq;
+        if (t.tipo === "dma") { bytesDma += t.palavras.length * 4; continue; }
+        espera += t.espera;
+        const { missPenaltyCycles, cacheHitCycles, busWaitStates } = m.cfg;
+        const custo = t.tipo === "periferico" ? 2 + busWaitStates : cacheHitCycles + t.transacoes * missPenaltyCycles;
+        assert.equal(t.fim - t.inicio + 1, custo + t.espera, `${JSON.stringify(cfg)} ${t.tipo} 0x${t.addr.toString(16)}`);
+        if (t.tipo !== "periferico") assert.equal(t.linha[(t.addr % m.cfg.cacheLineBytes) / 4], t.valor);
+      }
+    }
+    semRastro.run(1e6);
+    assert.equal(m.cycle, semRastro.cycle);
+    assert.deepEqual(m.metrics(), semRastro.metrics());
+    assert.equal(espera, m.cpu.stallBus);
+    assert.equal(bytesDma, m.dma.bytesMoved);
+  }
+});
+
+test("disputa: a CPU espera o DMA soltar o barramento e a cópia sai certa", () => {
+  const m = new Machine();
+  m.load(assemble(PROGRAMS.disputa.source()));
+  m.run(20000);
+  assert.equal(m.cpu.haltReason, "ECALL");
+  assert.ok(m.cpu.stallBus > 0);
+  assert.deepEqual(m.ram.slice(0x3000, 0x3200), m.ram.slice(0x2000, 0x2200));
+});

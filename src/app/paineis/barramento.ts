@@ -20,11 +20,11 @@ const CICLOS = 240, ALTURA = 72;
   `,
   styles: `
     header span { font-size: .9rem; color: var(--tinta-2); }
-    canvas { width: 100%; background: var(--chao); }
+    canvas { width: 100%; border-radius: 10px; background: var(--chao); }
     dl { display: grid; gap: .5rem; margin-top: 1rem; }
     div { display: grid; grid-template-columns: 3.5rem 1fr 3rem; align-items: center; gap: .75rem; }
     dd:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .trilho { height: .85rem; background: var(--lote); } i { display: block; height: 100%; }
+    .trilho { height: .85rem; overflow: hidden; border-radius: 6px; background: var(--lote); } i { display: block; height: 100%; }
     .cpu { background: var(--cpu); } .dma { background: var(--dma); } .livre { background: var(--borda); }
   `,
 })

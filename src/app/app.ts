@@ -1,7 +1,8 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, inject, viewChild } from "@angular/core";
 import { Simulador } from "./simulador";
 import { Controles } from "./controles";
-import { Diagrama } from "./diagrama/diagrama";
+import { Placa } from "./placa/placa";
+import { Viagem } from "./placa/viagem";
 import { PainelPrograma } from "./painel-programa/painel-programa";
 import { Registradores } from "./paineis/registradores";
 import { Metricas } from "./paineis/metricas";
@@ -16,15 +17,15 @@ import { Experimentos } from "./paineis/experimentos";
 @Component({
   selector: "rv-root",
   imports: [
-    Controles, Diagrama, PainelPrograma, Registradores, Metricas, PainelCache,
+    Controles, Placa, PainelPrograma, Registradores, Metricas, PainelCache,
     Barramento, ConsoleSerial, Memoria, Eventos, Configuracao, Experimentos,
   ],
   host: { "(document:keydown)": "atalho($event)" },
   template: `
     <rv-controles />
     <p class="resumo">{{ sim.item().resumo }}</p>
-    <rv-diagrama #diagrama />
-    <div class="quadras">
+    <rv-placa #placa />
+    <div class="paineis">
       <rv-programa class="painel" />
       <rv-registradores class="painel" />
       <rv-metricas class="painel" />
@@ -44,7 +45,7 @@ import { Experimentos } from "./paineis/experimentos";
   styles: `
     :host { display: block; }
     .resumo { max-width: 78ch; min-height: 3em; margin: .75rem 0 1rem; color: var(--tinta-2); }
-    .quadras { display: grid; gap: .75rem; margin-top: .75rem; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .paineis { display: grid; gap: .75rem; margin-top: .75rem; grid-template-columns: repeat(12, minmax(0, 1fr)); }
     rv-programa, rv-cache { grid-column: span 7; }
     rv-registradores, rv-barramento { grid-column: span 5; }
     rv-metricas { grid-column: 1 / -1; }
@@ -55,24 +56,25 @@ import { Experimentos } from "./paineis/experimentos";
       rv-programa, rv-registradores, rv-cache, rv-barramento, rv-eventos, rv-configuracao, rv-experimentos, .espera { grid-column: 1 / -1; }
       rv-console, rv-memoria { grid-column: span 6; }
     }
-    @media (max-width: 46em) { .quadras > * { grid-column: 1 / -1; } }
+    @media (max-width: 46em) { .paineis > * { grid-column: 1 / -1; } }
   `,
 })
 export class App {
   protected readonly sim = inject(Simulador);
-  private readonly diagrama = viewChild.required("diagrama", { read: ElementRef<HTMLElement> });
+  private readonly viagem = inject(Viagem);
+  private readonly placa = viewChild.required("placa", { read: ElementRef<HTMLElement> });
 
   constructor() {
     const destruir = inject(DestroyRef);
-    // Começa a rodar quando o diagrama aparece, menos para quem pediu menos movimento.
+    // Segue o primeiro acesso quando a placa aparece, menos para quem pediu menos movimento.
     afterNextRender(() => {
       if (typeof IntersectionObserver === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const io = new IntersectionObserver(([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
-        if (this.sim.maquina().cycle === 0) this.sim.executar();
+        if (this.sim.maquina().cycle === 0) this.viagem.proximo();
       }, { threshold: 0.3 });
-      io.observe(this.diagrama().nativeElement);
+      io.observe(this.placa().nativeElement);
       destruir.onDestroy(() => io.disconnect());
     });
   }
@@ -87,6 +89,7 @@ export class App {
       case " ": this.sim.alternar(); break;
       case ".": this.sim.passoCiclo(); break;
       case "n": this.sim.passoInstrucao(); break;
+      case "v": this.viagem.proximo(); break;
       case "r": this.sim.reiniciar(); break;
       default: return;
     }

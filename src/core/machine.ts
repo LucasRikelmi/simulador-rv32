@@ -6,6 +6,8 @@ import { Cache } from "./cache.ts";
 import type { CacheConfig, Replacement, WritePolicy } from "./cache.ts";
 import { decode } from "./assembler.ts";
 import type { Assembled } from "./assembler.ts";
+import { Rastro } from "./rastro.ts";
+import type { AcessoCpu, RajadaDma } from "./rastro.ts";
 
 export const MAP = {
   RAM_SIZE: 0x10000,
@@ -238,6 +240,7 @@ class Dma implements Device {
   private waitLeft = 0;
   private wordsLeft = 0;       // palavras que faltam na rajada atual
   private irqPending = false;
+  private rajada: RajadaDma | null = null;
   private readonly m: Machine;
   constructor(m: Machine) { this.m = m; }
   read(off: number): number { return [this.src, this.dst, this.len, 0, this.state][off >> 2] ?? 0; }
@@ -272,7 +275,10 @@ class Dma implements Device {
           this.wordsLeft = Math.min(Math.max(1, m.cfg.dmaBurstBytes / w), this.left / w);
           this.waitLeft = m.cfg.busWaitStates;
           bus.request(OWNER.DMA, this.waitLeft + this.wordsLeft);
-        }
+          this.rajada = m.rastro.ligado
+            ? { tipo: "dma", seq: 0, origem: this.cur.src, destino: this.cur.dst, palavras: [], restam: 0, inicio: m.cycle, espera: 0, fim: 0 }
+            : null;
+        } else if (this.rajada) this.rajada.espera++; // o ciclo do pedido não conta como espera
         this.stalls++;
         return;
       }
@@ -280,8 +286,13 @@ class Dma implements Device {
     }
     if (this.waitLeft > 0) { this.waitLeft--; return; }
     const w = m.cfg.busWidthBytes;
+    this.rajada?.palavras.push(m.ram32(this.cur.src));
     m.ram32w(this.cur.dst, m.ram32(this.cur.src));
     this.cur.src += w; this.cur.dst += w; this.left -= w; this.bytesMoved += w; this.wordsLeft--;
+    if (this.rajada && this.wordsLeft === 0) {
+      m.rastro.concluir({ ...this.rajada, restam: this.left, fim: m.cycle });
+      this.rajada = null;
+    }
     if (this.left <= 0) {
       this.state = DMA_STATE.DONE; this.inBurst = false; this.endCycle = m.cycle; this.irqPending = true;
       m.log("dma", `concluído em ${this.endCycle - this.startCycle + 1} ciclos`);
@@ -315,13 +326,15 @@ class Cpu {
   private stall = 0;
   private busCycles = 0;
   private pendingHitStall = 0;
+  private acesso: AcessoCpu | null = null; // em andamento, só com o rastro ligado
   private readonly m: Machine;
   constructor(m: Machine) { this.m = m; }
   // Acesso à memória pelo caminho cache → barramento. Decide o próximo estado.
-  private memAccess(cache: Cache, addr: number, isWrite: boolean, then: CpuState): void {
+  private memAccess(cache: Cache, addr: number, isWrite: boolean, then: CpuState, valor: number, antes = valor): void {
     const m = this.m;
     this.busAddr = addr >>> 0; this.busWrite = isWrite;
     this.busSrc = addr >= MAP.TIMER ? "mmio" : then === S.EXEC ? "i" : "d";
+    this.acesso = m.rastro.ligado ? this.anotar(cache, addr >>> 0, isWrite, valor, antes) : null;
     if (addr >= MAP.TIMER) { // MMIO: sem cache, 1 transação + wait states
       this.busCycles = 1 + m.cfg.busWaitStates;
       m.bus.request(OWNER.CPU, this.busCycles);
@@ -329,6 +342,7 @@ class Cpu {
     }
     if (addr + 3 >= MAP.RAM_SIZE) return this.halt(`acesso fora da RAM em 0x${(addr >>> 0).toString(16)}`);
     const r = cache.access(addr, isWrite, m.cycle);
+    if (this.acesso) Object.assign(this.acesso, { via: r.way, acerto: r.hit, transacoes: r.memOps, devolveu: r.writeback });
     const extraHit = m.cfg.cacheHitCycles - 1;
     if (r.memOps > 0) {
       this.busCycles = r.memOps * m.cfg.missPenaltyCycles;
@@ -336,7 +350,30 @@ class Cpu {
       this.state = S.WAIT_BUS; this.next = then; this.stallMem += extraHit; this.pendingHitStall = extraHit;
     } else if (extraHit > 0) {
       this.stall = extraHit; this.stallMem += extraHit; this.state = S.STALL; this.next = then;
-    } else this.state = then;
+    } else this.seguir(then);
+  }
+  /** Fim da espera pela memória. */
+  private seguir(estado: CpuState): void {
+    this.state = estado;
+    if (!this.acesso) return;
+    this.acesso.fim = this.m.cycle;
+    this.m.rastro.concluir(this.acesso);
+    this.acesso = null;
+  }
+  // Precisa rodar antes de cache.access(), que altera o conjunto.
+  private anotar(cache: Cache, addr: number, escrita: boolean, valor: number, antes: number): AcessoCpu {
+    const m = this.m;
+    const comum = { seq: 0, pc: this.irPc, ir: this.ir, addr, escrita, valor: valor | 0, antes: antes | 0, via: -1, acerto: false, devolveu: false, inicio: m.cycle, espera: 0, fim: 0 };
+    if (this.busSrc === "mmio" || addr + 3 >= MAP.RAM_SIZE) {
+      return { ...comum, tipo: "periferico", cache: null, conjunto: -1, tag: 0, transacoes: 1, vias: [], linha: [] };
+    }
+    const { set, tag } = cache.split(addr);
+    const base = set * cache.assoc, inicioLinha = addr - (addr % cache.lineBytes);
+    return {
+      ...comum, tipo: this.busSrc === "i" ? "busca" : "dado", cache: cache.name, conjunto: set, tag, transacoes: 0,
+      vias: Array.from({ length: cache.assoc }, (_, w) => ({ valida: !!cache.valid[base + w], suja: !!cache.dirty[base + w], tag: cache.tag[base + w] })),
+      linha: Array.from({ length: cache.lineBytes / 4 }, (_, i) => m.ram32(inicioLinha + i * 4)),
+    };
   }
   private halt(reason: string): void { this.state = S.HALT; this.haltReason = reason; this.m.log("cpu", reason, reason === "ECALL" ? "info" : "error"); }
   tick(): void {
@@ -345,14 +382,14 @@ class Cpu {
     switch (this.state) {
       case S.HALT: return;
       case S.STALL:
-        if (--this.stall <= 0) this.state = this.next;
+        if (--this.stall <= 0) this.seguir(this.next);
         return;
       case S.WAIT_BUS:
         if (m.bus.owner === OWNER.CPU) {
           this.stallMem += this.busCycles;
           this.stall = this.busCycles - 1 + this.pendingHitStall; this.pendingHitStall = 0;
-          this.state = this.stall > 0 ? S.STALL : this.next;
-        } else this.stallBus++;
+          if (this.stall > 0) this.state = S.STALL; else this.seguir(this.next);
+        } else { this.stallBus++; if (this.acesso) this.acesso.espera++; }
         return;
       case S.WFI:
         this.idle++;
@@ -370,7 +407,7 @@ class Cpu {
         if (this.pc & 3) return this.halt(`PC desalinhado 0x${this.pc.toString(16)}`);
         if (this.pc + 3 >= MAP.RAM_SIZE) return this.halt(`PC fora da RAM 0x${this.pc.toString(16)}`);
         this.irPc = this.pc; this.ir = m.ram32(this.pc) >>> 0;
-        return this.memAccess(m.icache, this.pc, false, S.EXEC);
+        return this.memAccess(m.icache, this.pc, false, S.EXEC, this.ir);
       }
       case S.EXEC: return this.execute();
     }
@@ -379,7 +416,7 @@ class Cpu {
     const m = this.m, x = this.x, w = this.ir, pc = this.irPc;
     const d = decode(w);
     let next = (pc + 4) >>> 0, then: CpuState = S.FETCH;
-    let mem: { addr: number; write: boolean } | null = null;
+    let mem: { addr: number; write: boolean; valor: number; antes?: number } | null = null;
     const set = (rd: number, v: number) => { if (rd) x[rd] = v | 0; };
     m.instret++;
     switch (d.op) {
@@ -403,13 +440,15 @@ class Cpu {
         if (d.f3 !== 2) return this.halt("apenas LW é suportado");
         const addr = (x[d.rs1] + d.immI) >>> 0;
         if (addr & 3) return this.halt(`LW desalinhado em 0x${addr.toString(16)}`);
-        set(d.rd, m.read32(addr)); mem = { addr, write: false }; break;
+        const valor = m.read32(addr);
+        set(d.rd, valor); mem = { addr, write: false, valor }; break;
       }
       case 0x23: {
         if (d.f3 !== 2) return this.halt("apenas SW é suportado");
         const addr = (x[d.rs1] + d.immS) >>> 0;
         if (addr & 3) return this.halt(`SW desalinhado em 0x${addr.toString(16)}`);
-        m.write32(addr, x[d.rs2]); mem = { addr, write: true }; break;
+        const valor = x[d.rs2], antes = addr < MAP.RAM_SIZE ? m.ram32(addr) : valor;
+        m.write32(addr, valor); mem = { addr, write: true, valor, antes }; break;
       }
       case 0x63: {
         const a = x[d.rs1], b = x[d.rs2];
@@ -428,7 +467,7 @@ class Cpu {
       default: return this.halt(`instrução inválida 0x${w.toString(16)} em 0x${pc.toString(16)}`);
     }
     this.pc = next;
-    if (mem) this.memAccess(m.dcache, mem.addr, mem.write, then);
+    if (mem) this.memAccess(m.dcache, mem.addr, mem.write, then, mem.valor, mem.antes);
     else this.state = then;
   }
 }
@@ -460,6 +499,7 @@ export interface Metrics {
 export class Machine {
   readonly cfg: MachineConfig;
   readonly ram = new Uint8Array(MAP.RAM_SIZE);
+  readonly rastro = new Rastro(); // desligado por padrão: medições em lote não pagam por ele
   cycle = 0;
   instret = 0;
   events: MachineEvent[] = [];
@@ -496,7 +536,7 @@ export class Machine {
       this.icache = this.dcache = new Cache("L1", cc, rng);
     }
     this.cycle = 0; this.instret = 0;
-    this.events = []; this.eventSeq = 0;
+    this.events = []; this.eventSeq = 0; this.rastro.limpar();
     this.bus = new Bus(this); this.pic = new Pic(this); this.timer = new Timer(this);
     this.console = new Console(this); this.led = new Led(); this.dma = new Dma(this); this.cpu = new Cpu(this);
     this.ram.fill(0);

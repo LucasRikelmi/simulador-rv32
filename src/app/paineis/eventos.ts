@@ -25,7 +25,7 @@ const FILTROS: readonly { valor: Componente | "todos"; rotulo: string }[] = [
     </ol>
   `,
   styles: `
-    ol { height: 13.5rem; overflow: auto; padding: .4rem 0; list-style: none; background: var(--chao); font: .78rem/1.5 var(--codigo); }
+    ol { height: 13.5rem; overflow: auto; padding: .4rem 0; list-style: none; border-radius: 10px; background: var(--chao); font: .78rem/1.5 var(--codigo); }
     li { display: grid; grid-template-columns: 3.75rem 1fr; gap: .75rem; padding: .05rem .75rem .05rem 0; }
     .ciclo { color: var(--tinta-2); text-align: right; }
     .irq { color: var(--cpu-texto); } .warn, .error { color: var(--irq-texto); }

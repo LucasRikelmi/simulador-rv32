@@ -1,25 +1,22 @@
-// Traduz o estado da máquina para o que o diagrama desenha. Função pura: dá para testar sem DOM.
+// Traduz o estado da máquina para o que a placa desenha ao vivo. Função pura: dá para testar sem DOM.
 import { disasm } from "../../core/assembler.ts";
 import { CPU_STATE, MAP, OWNER } from "../../core/machine.ts";
 import type { Machine } from "../../core/machine.ts";
 import type { Cache } from "../../core/cache.ts";
 import { hex, inteiro } from "../formato";
+import type { Peca } from "./planta";
 
 export type Mestre = "cpu" | "dma";
 export type Periferico = "timer" | "console" | "led" | "pic";
-type Ligacao = "cpuI" | "cpuD" | "i" | "d" | "mmio" | "ram" | "dma" | Periferico;
-
-/** Onde cada rua encontra a avenida do barramento (x do viewBox). */
-export const ENTRADA: Record<Exclude<Ligacao, "cpuI" | "cpuD">, number> = {
-  mmio: 125, d: 354, i: 454, ram: 573, dma: 816, timer: 125, console: 354, led: 573, pic: 816,
-};
+/** O que está nas trilhas agora. `p` é a fração já paga da transação. */
+export interface Trafego { de: Peca; ate: Peca; palavras: number[]; p: number; mestre: Mestre }
 
 const ESTADOS = ["busca", "executa", "esperando", "espera o barramento", "dormindo (WFI)", "desligada"];
 
 export const periferico = (addr: number): Periferico | "dma" =>
   addr >= MAP.PIC ? "pic" : addr >= MAP.LED ? "led" : addr >= MAP.DMA ? "dma" : addr >= MAP.CONSOLE ? "console" : "timer";
 
-const faixa = (addr: number) => Math.floor(addr / 1024);
+export const faixa = (addr: number) => Math.floor(addr / 1024);
 
 export function vista(m: Machine) {
   const { cpu, bus, dma, timer, console: serial, led, pic, icache, dcache, cycle } = m;
@@ -28,21 +25,22 @@ export function vista(m: Machine) {
   const dono: Mestre | null = doCpu ? "cpu" : doDma ? "dma" : null;
   const alvoMmio = doCpu && cpu.busSrc === "mmio" ? periferico(cpu.busAddr) : null;
 
-  const ruas: Partial<Record<Ligacao, Mestre>> = {};
   const recente = (c: Cache, ciclos: number) => c.last !== null && cycle - c.last.now <= ciclos;
-  if (separada && recente(icache, 1)) ruas.cpuI = "cpu";
-  if (recente(dcache, 1)) ruas.cpuD = "cpu";
-  if (doDma) { ruas.dma = "dma"; ruas.ram = "dma"; }
-  if (alvoMmio) { ruas.mmio = "cpu"; ruas[alvoMmio] = "cpu"; }
-  else if (doCpu) { ruas[cpu.busSrc === "i" && separada ? "i" : "d"] = "cpu"; ruas.ram = "cpu"; }
 
-  let carro: { x: number; mestre: Mestre } | null = null;
+  let trafego: Trafego | null = null;
   if (dono) {
-    const de = doDma ? ENTRADA.dma : alvoMmio ? ENTRADA.mmio : ruas.i ? ENTRADA.i : ENTRADA.d;
-    const ate = alvoMmio ? ENTRADA[alvoMmio] : ENTRADA.ram;
     const p = 1 - bus.remaining / Math.max(1, bus.total);
-    const volta = doCpu && !alvoMmio && !cpu.busWrite; // numa leitura, o dado vem da RAM
-    carro = { x: volta ? ate + (de - ate) * p : de + (ate - de) * p, mestre: dono };
+    // Toda transação tem ida (endereço) e volta (dado). Escrita e DMA mudam o que viaja em cada metade.
+    const ida = p < 0.5, metade = ida ? p * 2 : p * 2 - 1;
+    if (doDma) {
+      const palavras = [m.ram32(dma.cur.src)];
+      trafego = ida ? { de: "ram", ate: "dma", palavras, p: metade, mestre: dono } : { de: "dma", ate: "ram", palavras, p: metade, mestre: dono };
+    } else {
+      const de: Peca = alvoMmio ? "cpu" : cpu.busSrc === "i" && separada ? "l1i" : "l1d", ate: Peca = alvoMmio ?? "ram";
+      trafego = cpu.busWrite || ida
+        ? { de, ate, palavras: [cpu.busAddr], p: cpu.busWrite ? p : metade, mestre: dono }
+        : { de: ate, ate: de, palavras: [alvoMmio ? 0 : m.ram32(cpu.busAddr & ~3)], p: metade, mestre: dono };
+    }
   }
 
   const cache = (c: Cache) => ({
@@ -54,7 +52,7 @@ export function vista(m: Machine) {
   const latencias = pic.latencies.flat();
 
   return {
-    dono, ruas, carro,
+    dono, trafego,
     cpu: {
       estado: ESTADOS[cpu.state], pc: hex(cpu.pc), ir: cycle ? hex(cpu.ir) : "—",
       instrucao: cycle ? disasm(cpu.ir, cpu.irPc) : "—",

@@ -12,6 +12,7 @@ import { AsmError, assemble } from "../core/assembler.ts";
 import type { Assembled } from "../core/assembler.ts";
 import { CPU_STATE, DEFAULT_CONFIG, Machine } from "../core/machine.ts";
 import type { MachineConfig } from "../core/machine.ts";
+import type { Trecho } from "../core/rastro.ts";
 import { CATALOGO, MEU_CODIGO, VELOCIDADES } from "./catalogo";
 import type { ItemCatalogo } from "./catalogo";
 
@@ -106,6 +107,7 @@ export class Simulador {
     try {
       const programa = assemble(this.fonte());
       const m = new Machine(this._config());
+      m.rastro.ligado = true;
       m.load(programa);
       this._programa.set(programa);
       this._maquina.set(m);
@@ -175,6 +177,22 @@ export class Simulador {
       if ((i & 4095) === 4095 && performance.now() - t0 > LIMITE_ATE_O_FIM_MS) break;
     }
     this.publicar(true);
+  }
+
+  /** Avança até concluir o próximo acesso à memória aceito pelo filtro. Terminado o programa, recomeça uma vez. */
+  avancarAte(aceita: (t: Trecho) => boolean): Trecho | null {
+    this.pausar();
+    if (this._maquina().halted && !this.reiniciar()) return null;
+    const m = this._maquina();
+    let visto = m.rastro.trechos.at(-1)?.seq ?? 0, achado: Trecho | null = null;
+    for (let i = 0; i < this._item().limite && !achado; i++) {
+      if (!m.tick()) break;
+      // Um ciclo pode concluir dois trechos: um da CPU e um do DMA.
+      for (const t of m.rastro.trechos.slice(-2)) if (t.seq > visto) { visto = t.seq; if (!achado && aceita(t)) achado = t; }
+    }
+    this._aviso.set(achado ? null : "Nenhum acesso desse tipo até aqui");
+    this.publicar(true);
+    return achado;
   }
 
   private readonly laco = (agora: number): void => {

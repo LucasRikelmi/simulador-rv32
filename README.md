@@ -1,8 +1,10 @@
 # Simulador RV32
 
-Um computador RISC-V rodando no navegador, um ciclo por vez: CPU, cache L1, barramento, DMA, interrupções e periféricos. Escolha um programa ou escreva o seu em assembly e veja quem ocupa o barramento, quando a cache acerta e quanto custa cada interrupção.
+Um computador RISC-V rodando no navegador, um ciclo por vez: CPU, cache L1, barramento, DMA, interrupções e periféricos. Escolha um programa ou escreva o seu em assembly e siga um endereço da CPU até a RAM, com os bits, os valores e os ciclos daquele acesso.
 
-![Planta do computador: o barramento é uma avenida entre CPU, caches, RAM, DMA e periféricos](docs/diagrama.png)
+**No ar:** https://lucasrikelmi.github.io/simulador-rv32/
+
+![Uma linha de quatro palavras voltando da RAM para a cache, bit a bit, pelas 32 trilhas do barramento](docs/viagem.png)
 
 ## O que ele simula
 
@@ -10,6 +12,17 @@ Um computador RISC-V rodando no navegador, um ciclo por vez: CPU, cache L1, barr
 - Cache L1 separada ou unificada, com tamanho, vias, linha, substituição e escrita configuráveis
 - Barramento disputado por CPU e DMA, com prioridade fixa ou round-robin
 - Interrupções com `mepc`, `MRET` e `WFI`; timer, console, LED e DMA mapeados em memória
+
+## A viagem de um dado
+
+O botão "Seguir o próximo acesso" avança a máquina até a próxima leitura, escrita, busca de instrução, acesso a periférico ou rajada do DMA e refaz o caminho passo a passo. Cada trilha acesa é um bit do endereço ou do valor, e o custo é o medido pela máquina. Só a divisão de uma transação entre ida, leitura e volta é da animação: o modelo conhece apenas o total.
+
+- O núcleo registra cada acesso em `src/core/rastro.ts`. O registro só observa, e um teste confere que ligá-lo não muda nenhum ciclo.
+- `roteiro.ts` transforma o registro em passos com texto, duração e ciclos. A soma dos ciclos dos passos é o custo medido, e isso também é testado.
+- `cinematica.ts` move os dados com aceleração nula nas pontas (mínimo jerk) e a câmera com o voo de Van Wijk e Nuij, que afasta, viaja e aproxima.
+- Tudo é função do tempo, por isso dá para pausar, voltar e arrastar. Quem pede menos movimento no sistema vê os passos parados.
+
+## Limites do modelo
 
 É um modelo didático, sem pipeline. A cache guarda só as etiquetas: ela decide quanto custa cada acesso, e os dados ficam sempre na RAM.
 
@@ -19,12 +32,13 @@ Um computador RISC-V rodando no navegador, um ciclo por vez: CPU, cache L1, barr
 |---|---|
 | `src/core/` | O computador, em TypeScript puro. Não conhece Angular nem DOM e não tem dependências. |
 | `src/app/simulador.ts` | O serviço que avança a máquina e avisa a tela. |
-| `src/app/diagrama/`, `src/app/paineis/`, `src/app/painel-programa/` | Um componente Angular por parte da tela. |
+| `src/app/placa/` | A placa e a animação: planta, câmera, roteiro e desenho. |
+| `src/app/paineis/`, `src/app/painel-programa/` | Um componente Angular por parte da tela. |
 | `tests/` | Testes do núcleo, no Node, sem navegador. |
 
 **Por que a máquina não é feita de signals.** Ela muda milhares de vezes por segundo. O serviço `Simulador` avança a máquina e publica um contador, `quadro`, no máximo uma vez por quadro de animação. Os componentes derivam o que mostram desse contador, com `computed`. Métricas, memória e eventos usam um segundo contador, a cada 120 ms.
 
-O diagrama é SVG no template. Cache e linha do tempo do barramento são canvas, porque uma cache de 16 KB com linhas de 8 bytes tem 2048 células.
+A placa, a cache e a linha do tempo do barramento são canvas: a câmera vai da placa inteira até uma palavra da RAM, e uma cache de 16 KB com linhas de 8 bytes tem 2048 células.
 
 ## Rodar
 

@@ -16,7 +16,7 @@ import { Simulador } from "../simulador";
     }
   `,
   styles: `
-    pre { height: 9rem; overflow: auto; padding: .6rem .75rem; background: var(--chao); font: .9rem/1.45 var(--codigo); white-space: pre-wrap; word-break: break-all; }
+    pre { height: 9rem; overflow: auto; padding: .6rem .75rem; border-radius: 10px; background: var(--chao); font: .9rem/1.45 var(--codigo); white-space: pre-wrap; word-break: break-all; }
     form { display: flex; gap: .4rem; margin-top: .5rem; }
     input { flex: 1; min-width: 0; }
   `,

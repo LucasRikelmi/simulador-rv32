@@ -18,14 +18,13 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Planta de um computador em que o barramento é uma avenida entre CPU, cache, RAM e DMA.">
+<meta property="og:image:alt" content="Placa de circuito com CPU, cache, RAM e DMA ligados por 32 trilhas, uma por bit.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" data-padrao="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1f1c" data-padrao="#0e1f1c">
+<meta name="theme-color" content="#0c1524">
 <script>
   // Aplica o tema salvo antes da primeira pintura (sem "flash" do tema errado).
   (function () {
-    var r = document.documentElement; try { var c = document.cookie.match(/(?:^|; )tema=(light|dark|system)/), t = c && c[1]; if (t === "light" || t === "dark") r.dataset.theme = t; } catch (e) {}
+    var r = document.documentElement; try { var c = document.cookie.match(/(?:^|; )tema=(light|dark|system)/); r.dataset.theme = c ? c[1] : "dark"; } catch (e) {}
   })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -40,7 +39,7 @@
 
 <section class="abre miolo">
   <h1>Simulador RV32</h1>
-  <p>Um computador RISC-V inteiro rodando no navegador, um ciclo por vez. Escolha um programa, execute e veja quem ocupa o barramento, quando a cache acerta e quanto custa cada interrupção.</p>
+  <p>Um computador RISC-V rodando no navegador, um ciclo por vez. Siga um endereço da CPU até a RAM e veja onde cada ciclo é gasto.</p>
 </section>
 
 <main id="sim" class="miolo" aria-label="Simulador">

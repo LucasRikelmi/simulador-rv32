@@ -20,8 +20,9 @@ export const MEU_CODIGO: ItemCatalogo = {
 };
 
 export const CATALOGO: readonly ItemCatalogo[] = [
-  item("dma", "Cópia por DMA (64 B)", PROGRAMS.dma, 64),
   item("cpucopy", "Cópia pela CPU (64 B)", PROGRAMS.cpucopy, 64),
+  item("dma", "Cópia por DMA (64 B)", PROGRAMS.dma, 64),
+  item("disputa", "Disputa: CPU e DMA juntos", PROGRAMS.disputa, 512),
   item("timer", "Pisca LED (timer + IRQ)", PROGRAMS.timer),
   item("console", "Console com eco (IRQ)", PROGRAMS.console),
   item("stride4", "Localidade: passo 4 B", PROGRAMS.stride, 4),

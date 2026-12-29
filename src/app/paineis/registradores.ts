@@ -25,11 +25,11 @@ interface Registrador { nome: string; apelido: string; valor: number; mudou: boo
   `,
   styles: `
     dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 1rem; font: .8rem/1.6 var(--codigo); }
-    div { display: flex; justify-content: space-between; gap: .5rem; padding: .05rem .4rem; transition: background-color .6s, color .6s; }
+    div { display: flex; justify-content: space-between; gap: .5rem; padding: .05rem .4rem; border-radius: 4px; transition: background-color .6s, color .6s; }
     dt { white-space: nowrap; } small { color: var(--tinta-2); font-size: 1em; }
     dd { font-variant-numeric: tabular-nums; }
     dd.zero { color: var(--tinta-2); }
-    .mudou { background: var(--dma); color: #10312c; transition: none; }
+    .mudou { background: var(--selecao); color: var(--selecao-texto); transition: none; }
     .mudou small, .mudou dd { color: inherit; }
   `,
 })

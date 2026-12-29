@@ -21,7 +21,7 @@ export interface Program {
   source: (param?: number) => string;
 }
 
-export type ProgramKey = "timer" | "dma" | "cpucopy" | "console" | "stride";
+export type ProgramKey = "timer" | "dma" | "cpucopy" | "console" | "stride" | "disputa";
 
 export const PROGRAMS: Record<ProgramKey, Program> = {
   timer: {
@@ -140,6 +140,48 @@ isr:
 out:
     sw   t2, 0(t0)          ; ecoa na tela
     mret
+`,
+  },
+
+  disputa: {
+    name: "Disputa pelo barramento",
+    summary: "O DMA copia 512 bytes enquanto a CPU soma outro vetor. Os dois pedem o mesmo barramento: quem chega com ele ocupado espera.",
+    cycles: 20000,
+    source: (bytes = 512) => `; CPU e DMA disputando o barramento
+.org 0
+    li   t0, 0x10000200     ; base do DMA
+    li   t1, 0x2000
+    sw   t1, 0(t0)          ; DMA_SRC
+    li   t1, 0x3000
+    sw   t1, 4(t0)          ; DMA_DST
+    li   t1, ${bytes}
+    sw   t1, 8(t0)          ; DMA_LEN (bytes)
+    la   a0, vetor
+    li   a1, 32             ; elementos
+    li   s0, 0              ; soma
+    li   t1, 1
+    sw   t1, 12(t0)         ; START: daqui em diante são dois mestres
+soma:
+    lw   t2, 0(a0)
+    add  s0, s0, t2
+    addi a0, a0, 4
+    addi a1, a1, -1
+    bnez a1, soma
+espera:
+    beqz s1, espera         ; s1 = 1 quando o DMA terminar
+    ecall
+
+.org 0x100                  ; vetor de interrupção
+isr:
+    li   s1, 1
+    mret
+
+.org 0x400
+vetor:
+${dataWords(32, 0x5eed)}
+
+.org 0x2000
+${dataWords(bytes / 4)}
 `,
   },
 

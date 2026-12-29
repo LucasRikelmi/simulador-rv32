@@ -38,14 +38,12 @@ export class Tema {
     this.doc.cookie = `tema=${e}; Path=/; Max-Age=31536000; SameSite=Lax${dominio}${protocol === "https:" ? "; Secure" : ""}`;
   }
 
-  private salva(): Escolha { return (COOKIE.exec(this.doc.cookie)?.[1] ?? "system") as Escolha; }
+  private salva(): Escolha { return (COOKIE.exec(this.doc.cookie)?.[1] ?? "dark") as Escolha; }
 
   private aplicar(e: Escolha): void {
     const raiz = this.doc.documentElement;
-    if (e === "system") delete raiz.dataset["theme"]; else raiz.dataset["theme"] = e;
-    // Barra do navegador: com tema fixo, as duas metas (claro e escuro) recebem a mesma cor.
-    for (const meta of this.doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-      meta.content = e === "light" ? "#ffffff" : e === "dark" ? "#0e1f1c" : meta.dataset["padrao"] ?? "";
-    }
+    raiz.dataset["theme"] = e;
+    const meta = this.doc.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) meta.content = getComputedStyle(raiz).getPropertyValue("--chao").trim();
   }
 }

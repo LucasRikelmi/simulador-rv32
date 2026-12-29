@@ -11,15 +11,15 @@ describe("tema", () => {
     expect(document.documentElement.dataset["theme"]).toBe("dark");
   });
 
-  it("escolher um tema muda a página e grava o cookie; voltar ao sistema remove a marca", async () => {
+  it("escolher um tema muda a página e grava o cookie; seguir o sistema também fica gravado", async () => {
     const f = TestBed.createComponent(SeletorTema);
     await f.whenStable();
     const opcao = (v: string) => (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`input[value=${v}]`)!;
-    expect(opcao("system").checked).toBe(true);
+    expect(opcao("dark").checked).toBe(true); // sem escolha salva, escuro
     opcao("light").click();
     expect(document.documentElement.dataset["theme"]).toBe("light");
     expect(document.cookie).toContain("tema=light");
     opcao("system").click();
-    expect(document.documentElement.dataset["theme"]).toBeUndefined();
+    expect(document.documentElement.dataset["theme"]).toBe("system");
   });
 });

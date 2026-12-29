@@ -22,7 +22,7 @@ const LINHAS = 8, BYTES = LINHAS * 16;
       </table>
     </div>
     <p class="dica">
-      @if (base() === null) { Endereço inválido. Use hexadecimal, como 0x300. } @else { Em amarelo, a palavra que o DMA acabou de mover. }
+      @if (base() === null) { Endereço inválido. Use hexadecimal, como 0x300. } @else { Em destaque, a palavra que o DMA acabou de mover. }
     </p>
   `,
   styles: `
@@ -30,7 +30,7 @@ const LINHAS = 8, BYTES = LINHAS * 16;
     .rolagem { overflow-x: auto; }
     table { border-spacing: 0; font: .8rem/1.75 var(--codigo); }
     th { padding-right: .9rem; font-weight: 400; color: var(--tinta-2); } td { padding: 0 .35rem; }
-    .zero { color: var(--borda); } .dma { background: var(--dma); color: #10312c; }
+    .zero { color: var(--borda); } .dma { background: var(--dma); color: var(--sobre-dma); }
   `,
 })
 export class Memoria {
