@@ -2,7 +2,7 @@
 
 Um computador RISC-V rodando no navegador, um ciclo por vez: CPU, cache L1, barramento, DMA, interrupções e periféricos. Escolha um programa ou escreva o seu em assembly e siga um endereço da CPU até a RAM, com os bits, os valores e os ciclos daquele acesso.
 
-**No ar:** https://lucasrikelmi.github.io/simulador-rv32/
+**No ar:** https://simulador.lucasrikelmi.dev/
 
 ![Uma linha de quatro palavras voltando da RAM para a cache, bit a bit, pelas 32 trilhas do barramento](docs/viagem.png)
 
