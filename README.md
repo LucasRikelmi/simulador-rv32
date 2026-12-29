@@ -24,7 +24,12 @@ O botão "Seguir o próximo acesso" avança a máquina até a próxima leitura, 
 
 ## A guia "Entenda a ideia"
 
-Explica o computador sem termos técnicos: um bloco leva uma foto da RAM até a tela, e cada peça se apresenta quando entra em cena. A história roda sobre um programa de verdade (`src/app/ideia/historia.ts`), e os ciclos citados no texto são lidos dessa execução. Se o modelo mudar, os números mudam junto.
+Explica o computador sem termos técnicos, em cinco passeios de cerca de um a dois minutos: uma foto que vai para a tela, uma conta, uma tecla apertada, dois pedidos ao mesmo tempo e uma cache cheia.
+
+- Cada passeio, em `src/app/ideia/passeios/`, roda um programa de verdade, e os ciclos citados no texto são lidos dessa execução. Se o modelo mudar, os números mudam junto.
+- Um passeio só declara o que se move. `cena.ts` calcula o quadro de qualquer instante a partir dessa lista.
+- Os testes percorrem os cinco passeios a 60 quadros por segundo e falham se um bloco ou a câmera der um tranco, ou se algo mudar de lugar na troca de passo.
+- Não há vídeo nem biblioteca de animação: é canvas.
 
 ![O bloco leva a foto pelo barramento até a tela](docs/passeio.png)
 
@@ -39,7 +44,7 @@ Explica o computador sem termos técnicos: um bloco leva uma foto da RAM até a 
 | `src/core/` | O computador, em TypeScript puro. Não conhece Angular nem DOM e não tem dependências. |
 | `src/app/simulador.ts` | O serviço que avança a máquina e avisa a tela. |
 | `src/app/placa/` | A placa e a animação: planta, câmera, roteiro e desenho. |
-| `src/app/ideia/` | A guia "Entenda a ideia": história, cena isométrica e texto. |
+| `src/app/ideia/` | A guia "Entenda a ideia": passeios, motor da cena e maquete isométrica. |
 | `src/app/paineis/`, `src/app/painel-programa/` | Um componente Angular por parte da tela. |
 | `tests/` | Testes do núcleo, no Node, sem navegador. |
 

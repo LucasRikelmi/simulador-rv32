@@ -60,7 +60,7 @@ const GUIAS: readonly { chave: Guia; rotulo: string }[] = [
     </div>
     @if (guia() === "ideia") {
       <div role="tabpanel" id="conteudo-ideia" aria-labelledby="guia-ideia">
-        @defer (on immediate) { <rv-ideia (abrirSimulador)="abrir('simulador')" /> } @placeholder { <div class="espera"></div> }
+        @defer (on immediate) { <rv-ideia (abrirSimulador)="verNoSimulador($event)" /> } @placeholder { <div class="espera"></div> }
       </div>
     }
   `,
@@ -110,12 +110,18 @@ export class App {
   }
 
   // A guia fica no endereço, para dar para enviar o link de cada uma. As outras âncoras são do simulador.
-  protected daUrl(): Guia { return globalThis.location?.hash === "#ideia" ? "ideia" : "simulador"; }
+  protected daUrl(): Guia { return globalThis.location?.hash.startsWith("#ideia") ? "ideia" : "simulador"; }
 
   protected abrir(g: Guia): void {
     if (g === "ideia") { this.sim.pausar(); this.viagem.linha.parar(); }
     this.guia.set(g);
     history.replaceState(null, "", g === "ideia" ? "#ideia" : location.pathname + location.search);
+  }
+
+  protected verNoSimulador(programa: string): void {
+    this.sim.escolher(programa);
+    this.abrir("simulador");
+    scrollTo({ top: 0 });
   }
 
   protected trocarGuia(e: KeyboardEvent): void {

@@ -1,21 +1,31 @@
+<div class="escolha" role="group" aria-label="Passeios">
+  @for (p of passeios; track p.chave) {
+    <button type="button" [attr.aria-pressed]="p.chave === escolhido()" (click)="escolher(p.chave)">{{ p.rotulo }}</button>
+  }
+</div>
+
 <section class="palco" #palco aria-labelledby="passeio-titulo">
-  <canvas #tela role="img" aria-label="Maquete de um computador, com processador, cache, RAM, DMA e tela ligados por um corredor. O texto de cada passo está abaixo."></canvas>
+  <canvas #tela role="img" aria-label="Maquete de um computador, com processador, cache, RAM, DMA, teclado e tela ligados por um corredor. O texto de cada passo está abaixo."></canvas>
   <div class="mesa">
-    <div class="fala">
-      <h2 id="passeio-titulo">{{ comecou() ? ato().titulo : "Siga um bloco pela memória" }}</h2>
-      <p>{{ comecou() ? ato().texto : "Um computador passa quase o tempo todo buscando coisas. Acompanhe o caminho de uma foto, da memória até a tela, e conheça cada peça no momento em que ela entra em cena." }}</p>
-    </div>
+    <!-- A chave muda a cada passo: o texto novo entra com uma transição curta. -->
+    @for (f of [comecou() ? ato() : passeio()]; track f) {
+      <div class="fala">
+        <h2 id="passeio-titulo">{{ f.titulo }}</h2>
+        <p>{{ comecou() ? ato().texto : passeio().resumo }}</p>
+      </div>
+    }
     <div class="comandos">
       @if (comecou()) {
         <rv-transporte [linha]="linha" />
-        @if (linha.acabou() || linha.indice() === atos.length - 1) {
-          <button type="button" class="botao principal" (click)="abrirSimulador.emit()">Ver isso acontecendo no simulador</button>
+        @if (noFim()) {
+          @if (proximo(); as p) { <button type="button" class="botao principal" (click)="escolher(p.chave)">Próximo passeio: {{ p.rotulo.toLowerCase() }}</button> }
+          <button type="button" class="botao" [class.principal]="!proximo()" (click)="abrirSimulador.emit(passeio().programa)">Ver um caso parecido no simulador</button>
         }
       } @else {
         <button type="button" class="botao principal" (click)="comecar()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Começar o passeio
         </button>
-        <span class="tempo">Pouco mais de um minuto</span>
+        <span class="tempo">{{ minutos() }}</span>
       }
     </div>
   </div>
@@ -23,7 +33,7 @@
 
 <section>
   <h2>Quem é quem</h2>
-  <p class="abertura">Escolha uma peça para ver a parte do passeio em que ela aparece.</p>
+  <p class="abertura">Escolha uma peça para ver a parte do primeiro passeio em que ela aparece.</p>
   <ul class="pecas">
     @for (p of pecas; track p.peca) {
       <li><button type="button" (click)="mostrar(p.peca)">
@@ -56,5 +66,6 @@
 
 <section class="fecho">
   <h2>Onde simplifiquei</h2>
-  <p>O passeio mostra um computador pequeno. Os de hoje têm vários processadores, três níveis de cache e fazem muitas coisas ao mesmo tempo. A ideia central é a mesma: guardar perto o que se usa mais. Os ciclos citados são reais neste modelo: a página roda o programa da foto e lê a contagem.</p>
+  <p>O passeio mostra um computador pequeno. Os de hoje têm vários processadores, três níveis de cache e fazem muitas coisas ao mesmo tempo. A ideia central é a mesma: guardar perto o que se usa mais. Também deixei de fora o sistema operacional, que num computador real participa de cada tecla apertada. No passeio da mesa cheia, reduzi a cache a quatro lugares.</p>
+  <p>Os ciclos citados são reais neste modelo: a página roda um programa para cada passeio e lê a contagem.</p>
 </section>
